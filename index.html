@@ -196,9 +196,9 @@
       font-size: 0.72rem; font-weight: 800; color: var(--text-muted); margin-right: 2px;
     }
     .set-bubble {
-      width: 32px; height: 32px; border-radius: 50%;
+      min-width: 34px; height: 34px; padding: 0 6px; border-radius: 999px;
       border: 2px solid var(--accent); background: var(--surface); color: var(--accent);
-      font-size: 0.78rem; font-weight: 900; cursor: pointer;
+      font-size: 0.74rem; font-weight: 900; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center;
       transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
     }
@@ -253,10 +253,29 @@
       padding: 4px 8px; font-weight: 700; cursor: pointer;
     }
 
+    /* 完整動作細節展開卡片 */
     .cue-box {
-      margin-top: 7px; padding: 8px 10px; border-radius: 9px;
+      margin-top: 9px; padding: 10px 12px; border-radius: 10px;
       background: var(--surface); border: 1px solid var(--border);
-      font-size: 0.78rem; color: var(--text-muted);
+      border-left: 3px solid var(--accent);
+      font-size: 0.79rem; color: var(--text);
+      line-height: 1.6;
+    }
+    .cue-detail-row {
+      margin-bottom: 5px;
+    }
+    .cue-detail-row:last-child {
+      margin-bottom: 0;
+    }
+    .cue-tag {
+      display: inline-block;
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 6px;
+      border-radius: 5px;
+      margin-right: 5px;
     }
 
     .btn-primary {
@@ -348,7 +367,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* 補水詢問浮動視窗 */
     .water-prompt-banner {
       margin-top: 10px;
       background: rgba(56, 189, 248, 0.14);
@@ -378,7 +396,7 @@
       <div class="topbar-row">
         <div>
           <h1 class="app-title">變強<span>全能日誌</span></h1>
-          <div class="app-sub">跳高・扣重・厚胸背粗手臂・體脂 16.8% → 12%｜6+1 碳水循環</div>
+          <div class="app-sub">跳高・扣重・厚胸背粗手臂・體脂 16.8% → 12%｜5+2 碳水循環</div>
         </div>
         <div class="top-actions">
           <button id="btnOutdoor" class="pill-btn" onclick="toggleOutdoorMode()">🏟️ 室外場無滾筒</button>
@@ -393,23 +411,23 @@
           <input id="datePicker" type="date" onchange="onDateChange(this.value)" />
           <button class="mini-btn" onclick="shiftDate(1)">後一天 ▶</button>
           <select id="dayTemplateSelect" onchange="changeDayTemplate(this.value)" style="padding:6px 8px;font-weight:700;">
-            <option value="mon">週一｜打球日</option>
-            <option value="tue">週二｜下肢 A</option>
-            <option value="wed">週三｜上肢 B</option>
-            <option value="thu">週四｜打球日</option>
-            <option value="fri">週五｜跳臂 C</option>
+            <option value="mon">週一｜打球日（收操）</option>
+            <option value="tue">週二｜重訓 A（下肢）</option>
+            <option value="wed">週三｜重訓 B（上肢）</option>
+            <option value="thu">週四｜打球日（收操）</option>
+            <option value="fri">週五｜重訓 C（跳臂）</option>
             <option value="sat">週六｜休息低碳</option>
-            <option value="sun">週日｜復燃練球</option>
+            <option value="sun">週日｜恢復低碳</option>
           </select>
         </div>
-        <span id="syncStatusBadge" class="sync-badge">本機＋歷史基準已載入</span>
+        <span id="syncStatusBadge" class="sync-badge">本機＋新版課表已載入</span>
       </div>
     </header>
 
     <nav class="main-tabs">
       <button id="tab-workout" class="tab-btn active" onclick="switchTab('workout')">
         <span>💪 訓練清單</span>
-        <span class="tab-sub">逐組記號・計時</span>
+        <span class="tab-sub">逐組記號・詳解</span>
       </button>
       <button id="tab-nutrition" class="tab-btn" onclick="switchTab('nutrition')">
         <span>🥗 飲食 AI</span>
@@ -439,7 +457,7 @@
         <div class="card-header">
           <h2 id="workoutDayTitle" class="card-title">今日課表</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="mini-btn" onclick="toggleCodeBox()">⌨️ 代碼速填</button>
+            <button id="btnToggleCodeBox" class="mini-btn" onclick="toggleCodeBox()">⌨️ 代碼速填</button>
             <button class="mini-btn" onclick="openRestTimer(90)">⏱️ 休 90s</button>
           </div>
         </div>
@@ -454,7 +472,15 @@
         </div>
       </div>
 
-      <div class="stage-box warmup">
+      <!-- 打球日專屬提示橫幅 -->
+      <div id="ballDayOnlyBanner" class="banner info hidden">
+        <div>
+          <strong>🏐 今日為排球實戰日（只留練後收操 5–8 分鐘）</strong><br />
+          <span>重訓項目已自動隱藏，專注場上助跑起跳節奏與雙腳落地平衡；打完球直接完成下方收操即可。可點右上角「🏟️ 室外場無滾筒」切換室外免跪地版。</span>
+        </div>
+      </div>
+
+      <div id="warmupStageBox" class="stage-box warmup">
         <div class="stage-head">
           <span class="card-title">🔥 階段一：練前動態熱身</span>
           <span class="stage-badge" id="warmupModeTag">室內健身房模式</span>
@@ -462,18 +488,18 @@
         <div id="warmupList"></div>
       </div>
 
-      <div class="stage-box main">
+      <div id="mainStageBox" class="stage-box main">
         <div class="stage-head">
-          <span class="card-title">🏋️ 階段二：重訓／專項主課表</span>
-          <span class="stage-badge">做完一組點一顆圈・自動計時休息</span>
+          <span id="mainStageTitle" class="card-title">🏋️ 階段二：重訓／專項主課表</span>
+          <span class="stage-badge">點「要領」看完整動作細節</span>
         </div>
         <div id="mainList"></div>
       </div>
 
-      <div class="stage-box cool">
+      <div id="cooldownStageBox" class="stage-box cool">
         <div class="stage-head">
-          <span class="card-title">🧘 階段三：練後靜態收操</span>
-          <span class="stage-badge">最後 3 秒提示音・螢幕防休眠</span>
+          <span id="cooldownStageTitle" class="card-title">🧘 階段三：練後靜態收操</span>
+          <span class="stage-badge" id="cooldownModeTag">最後 3 秒提示音・螢幕防休眠</span>
         </div>
         <div id="cooldownList"></div>
       </div>
@@ -520,7 +546,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 id="nutritionTargetTitle" class="card-title">今日營養剩餘額度（6+1 碳水循環）</h2>
+          <h2 id="nutritionTargetTitle" class="card-title">今日營養剩餘額度（5+2 碳水循環）</h2>
           <span id="cycleTypeTag" class="stage-badge">訓練／打球日</span>
         </div>
         <div id="ringsGrid" class="rings-grid"></div>
@@ -533,13 +559,15 @@
           </label>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="waterLabel" style="font-size:0.82rem;font-weight:800;">飲水：0 / 3000 ml</span>
-            <button class="mini-btn" onclick="addWater(300)">+300ml</button>
-            <button class="mini-btn" onclick="addWater(500)">+500ml</button>
+            <button class="mini-btn" onclick="addWater(-250)">-250</button>
+            <button class="mini-btn" onclick="addWater(300)">+300</button>
+            <button class="mini-btn" onclick="addWater(500)">+500</button>
+            <input id="customWaterInput" type="number" placeholder="自訂ml" style="width:78px;padding:4px 7px;font-size:0.78rem;" />
+            <button class="btn-primary" style="padding:5px 9px;font-size:0.75rem;" onclick="addCustomWater()">補水</button>
             <button class="mini-btn" onclick="resetWater()">歸零</button>
           </div>
         </div>
 
-        <!-- 補肌酸／乳清時詢問是否加 500ml 喝水量 -->
         <div id="waterAskBox" class="water-prompt-banner hidden">
           <div id="waterAskText" style="font-weight:700;">💧 剛補充了肌酸／乳清，是否順便加 500 ml 進今日喝水量？</div>
           <div style="display:flex;gap:6px;">
@@ -615,7 +643,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">📅 歷史日期紀錄一覽（含 11/24・11/25 預載）</h3>
+          <h3 class="card-title">📅 歷史日期紀錄一覽</h3>
           <span class="item-meta">點擊日期可切換檢視</span>
         </div>
         <div id="historyDatesList"></div>
@@ -702,16 +730,16 @@ function doGet(e) {
   </div>
 
   <script>
-    const STORAGE_KEY = "strong_journal_complete_v16";
+    const STORAGE_KEY = "strong_journal_complete_v17";
 
     const DAY_META = {
-      mon: { label: "週一", title: "週一｜晚上排球實戰", note: "白天恢復為主，賽前 15 分鐘做好腳踝與髖關節動態熱身。", type: "ball", kcal: 2400, pro: 150, carb: 250, fat: 65 },
-      tue: { label: "週二", title: "週二｜下肢肌力 ＋ 離心煞車（A）", note: "修正 17.9% 煞車不對稱：左腳先做、慢下 3 秒；分腿蹲左腳多 1 組。", type: "lift", kcal: 2400, pro: 150, carb: 250, fat: 65 },
-      wed: { label: "週三", title: "週三｜上半身厚度 ＋ 扣球旋轉（B）", note: "強化胸背厚度、扣球旋轉傳遞與手臂圍度；左手二頭彎舉先做且多 1 組。", type: "lift", kcal: 2400, pro: 150, carb: 250, fat: 65 },
-      thu: { label: "週四", title: "週四｜晚上排球實戰", note: "將週二、週三力量轉換至場上，留意最後兩步煞車雙腳平衡。", type: "ball", kcal: 2400, pro: 150, carb: 250, fat: 65 },
-      fri: { label: "週五", title: "週五｜低衝擊彈跳吸震 ＋ 手臂肩膀（C）", note: "腳踝彈性與單腳落地定格，加上手臂與後肩補量，不拖累週日練球。", type: "lift", kcal: 2400, pro: 150, carb: 250, fat: 65 },
-      sat: { label: "週六", title: "週六｜完全休息 ＋ 胸椎活動度（6+1 低碳日）", note: "澱粉減半（130g）、蛋白質維持 150g；做側躺開書式伸展。", type: "rest", kcal: 1900, pro: 150, carb: 130, fat: 65 },
-      sun: { label: "週日", title: "週日｜復燃練球", note: "高強度專項整合：專注助跑起跳節奏、空中收腹核心與揮臂鞭打。", type: "ball", kcal: 2400, pro: 150, carb: 250, fat: 65 }
+      mon: { label: "週一", title: "週一｜打球日（只留練後收操 5–8 分鐘）", note: "白天恢復為主，賽前自行做好腳踝與髖關節動態熱身；打完球花 5–8 分鐘完成下方收操。", type: "ball", kcal: 2400, pro: 150, carb: 250, fat: 65, waterTarget: 3200 },
+      tue: { label: "週二", title: "週二｜重訓 A（下肢肌力＋離心煞車）", note: "修正 17.9% 煞車不對稱：左腳先做、慢下 3 秒；分腿蹲左腳 4 組、右腳 3 組。", type: "lift", kcal: 2400, pro: 150, carb: 250, fat: 65, waterTarget: 3000 },
+      wed: { label: "週三", title: "週三｜重訓 B（上肢厚度＋扣球旋轉）", note: "強化胸背厚度、扣球旋轉動力鏈與手臂圍度；左手二頭彎舉先做且多 1 組。", type: "lift", kcal: 2400, pro: 150, carb: 250, fat: 65, waterTarget: 3000 },
+      thu: { label: "週四", title: "週四｜打球日（只留練後收操 5–8 分鐘）", note: "將週二、週三力量轉換至場上，留意最後兩步煞車雙腳平衡；打完球只留 5–8 分鐘收操。", type: "ball", kcal: 2400, pro: 150, carb: 250, fat: 65, waterTarget: 3200 },
+      fri: { label: "週五", title: "週五｜重訓 C（彈跳吸震＋手臂肩膀補量）", note: "腳踝剛性小跳、單腳箱上跳下定格吸震，加上肩臂補量與核心抗伸展。", type: "lift", kcal: 2400, pro: 150, carb: 250, fat: 65, waterTarget: 3000 },
+      sat: { label: "週六", title: "週六｜休息／活動度日（低碳水 1,900 kcal）", note: "澱粉減半（130g）、蛋白質維持 150g；做輕度伸展或胸椎開書式放鬆 10–15 分鐘。", type: "rest", kcal: 1900, pro: 150, carb: 130, fat: 65, waterTarget: 2600 },
+      sun: { label: "週日", title: "週日｜休息／恢復日（復燃練球已取消・低碳水 1,900 kcal）", note: "復燃練球已取消：澱粉減半（130g）、蛋白質維持 150g；完全休息或居家 8–10 分鐘動態伸展／滾筒放鬆。", type: "rest", kcal: 1900, pro: 150, carb: 130, fat: 65, waterTarget: 2600 }
     };
 
     const DEFAULT_QUICK_FOODS = [
@@ -770,124 +798,678 @@ function doGet(e) {
     }
 
     function buildDayPlan(dayKey, outdoorMode) {
+      /* === 動態熱身庫（含完整細節） === */
       const lowerWarm = [
-        { id: "w_ankle", name: "腳踝活動度前推", meta: "每腳 10 下（左右各 1 組）", sets: 2, sec: 40, cue: "高跪姿、前腳掌踩實，膝蓋往腳尖正前方推到底再退回。" },
-        { id: "w_wgs", name: "世界最偉大伸展", meta: "每邊 5 下（左右各 1 組）", sets: 2, sec: 45, cue: "大弓箭步手肘下沉後轉身開胸，啟動髖屈肌與胸椎。" },
-        { id: "w_glute", name: "單腳臀橋（左腳先做）", meta: "每腳 8 下・頂點停 1s（左右各 1 組）", sets: 2, sec: 40, cue: "先喚醒較弱的左臀肌，減少起跳煞車與落地代償。" }
+        {
+          id: "w_ankle",
+          name: "腳踝活動度前推",
+          meta: "每腳 10 下（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "高跪姿或半跪姿，前腳掌完整平貼地面，雙手輕扶前膝或牆面保持平衡。",
+            execution: "保持前腳跟死死貼地不離地，將膝蓋盡量往腳尖正前方（或微偏第二、三腳趾方向）緩慢前推到底，停頓 1 秒後退回。",
+            breathing: "前推時自然吐氣，退回時吸氣；每腳連續做 10 下。",
+            avoid: "切忌前腳跟翹起或膝蓋內扣；若腳踝前側有卡住感，可微幅縮小前推距離並多做 2 下。"
+          }
+        },
+        {
+          id: "w_wgs",
+          name: "世界最偉大伸展",
+          meta: "每邊 5 下（左右各 1 組）",
+          sets: 2,
+          sec: 45,
+          cueDetails: {
+            setup: "高棒式出發，右腳大步跨到右手外側，後腿膝蓋盡量打直、臀部夾緊。",
+            execution: "右手肘垂直往地面下沉靠近右腳踝內側（停留 1 秒），接著右手順勢往天花板旋轉打開胸椎，視線跟隨指尖，最後手回地面伸直前膝拉一下腿後側。",
+            breathing: "手肘下沉時吸氣，轉體開胸往上伸展時深吐氣。",
+            avoid: "轉體時骨盆不要跟著歪斜翻轉，專注由上背胸椎帶動旋轉，避免下背代償。"
+          }
+        },
+        {
+          id: "w_glute",
+          name: "單腳臀橋（左腳先做）",
+          meta: "每腳 8 下・頂點停 1s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "仰臥屈膝，工作腳（左腳先做）腳跟踩實地面、距離臀部約一個腳掌長；另一腳屈膝抱胸或抬離地面。",
+            execution: "肋骨下壓收緊核心，由工作腳腳跟發力將髖部推高至肩膀、髖、膝呈一直線，頂點用力夾緊臀部停頓 1 秒再慢放。",
+            breathing: "發力推起臀部時吐氣，下放時吸氣。",
+            avoid: "不要用下背反折頂高（腰椎不可懸空過度拱起），若大腿後側容易抽筋，可將腳跟再往臀部靠近一點。"
+          }
+        }
       ];
+
+      const tueExtraWarm = [
+        {
+          id: "w_squat_hop",
+          name: "徒手深蹲 8 下 ＋ 原地小跳 10 下",
+          meta: "神經預熱組合（1 組）",
+          sets: 1,
+          sec: 45,
+          cueDetails: {
+            setup: "雙腳與肩同寬、腳尖微朝外 15 度，挺胸收腹。",
+            execution: "先做 8 下控制下放速度、站起加速的徒手深蹲；緊接著做 10 下前腳掌輕盈彈地的原地小跳，喚醒下肢剛性與神經徵召。",
+            breathing: "深蹲下吸上吐；原地小跳保持自然短促呼吸，核心微繃。",
+            avoid: "小跳落地時膝蓋微彎緩衝、保持安靜輕盈，不要重踩發出巨響。"
+          }
+        }
+      ];
+
       const upperWarm = [
         {
           id: "w_thoracic",
           name: outdoorMode ? "四足跪姿穿針引線（無滾筒替代）" : "滾筒胸椎伸展",
-          meta: "每邊 8 次（左右各 1 組）",
-          sets: 2,
+          meta: "8–10 下",
+          sets: 1,
           sec: 40,
-          cue: outdoorMode ? "室外無滾筒時以四足跪姿單手穿過腋下轉動上背，打開扣球拉弓幅度。" : "滾筒置於肩胛骨下緣，後仰開胸不拱腰。"
+          cueDetails: outdoorMode ? {
+            setup: "四足跪姿，雙手在肩膀正下方、膝蓋在髖部正下方，核心微收。",
+            execution: "單手穿過另一側腋下往遠處延伸，讓同側肩膀與側臉輕貼地面感受上背伸展，停留 2 秒後回正並向天花板開胸。",
+            breathing: "穿過腋下延伸時深吐氣，回正時吸氣。",
+            avoid: "屁股不要左右大幅晃動，將旋轉集中在上背肩胛骨之間。"
+          } : {
+            setup: "仰臥將滾筒橫放於肩胛骨下緣（胸椎中段），雙手抱頭托住頸部、手肘微內收，臀部貼地。",
+            execution: "保持肋骨微收不頂腰，上背順著滾筒弧度緩慢往後仰伸展胸椎，停留 1–2 秒後捲回起始位置，上下微調 2–3 節胸椎重複 8–10 下。",
+            breathing: "往後仰開胸時深吐氣放鬆，回正時吸氣。",
+            avoid: "滾筒絕對不要滾到下背腰椎！全程保持臀部貼地、下腹微收，避免用折腰代替開胸。"
+          }
         },
-        { id: "w_scap", name: "肩胛伏地挺身＋肩外旋啟動", meta: "各 10–12 下（2 組）", sets: 2, sec: 45, cue: "啟動肩袖與肩胛穩定肌群，保護推舉與扣球揮臂。" }
-      ];
-      const lowerCool = [
-        { id: "c_hip", name: outdoorMode ? "站姿大弓箭步髖屈肌伸展（無滾筒/硬地替代）" : "跪姿髖屈肌伸展", meta: "每側 35 秒（左右各 1 組）", sets: 2, sec: 35, cue: "骨盆微後傾夾緊臀部、重心微前推，減輕髕骨肌腱拉力。" },
-        { id: "c_calf", name: "靠牆小腿雙角度伸展", meta: "直膝＋微蹲各 30 秒（2 組）", sets: 2, sec: 30, cue: "後腳跟踩實地面，舒緩起跳與落地的阿基里斯腱。" },
         {
-          id: "c_quad",
-          name: outdoorMode ? "站姿動態股四頭輕拉＋4 字臀肌伸展" : "滾筒低強度放鬆（股四頭＋臀肌）",
-          meta: "每側 40 秒（左右各 1 組）",
+          id: "w_ext_facepull",
+          name: "滑輪機肩外旋 ＋ 臉拉",
+          meta: "極輕重量 2 組 × 12 下",
           sets: 2,
-          sec: 40,
-          cue: outdoorMode ? "手扶牆或網柱輕拉 3 秒微放 1 秒，不弄髒衣服又能加速排酸。" : "輕慢滾動大腿前側與臀肌促進循環，勿死壓痛點。"
+          sec: 45,
+          cueDetails: {
+            setup: "滑輪調至胸口至眼睛高度，裝上繩索；先做手肘夾緊身側的肩外旋 12 下，緊接雙手抓繩做臉拉 12 下（使用極輕重量）。",
+            execution: "肩外旋時大臂貼緊肋骨不晃動，前臂往外打開；臉拉時雙手往眉心兩側拉開，大拇指朝後做肩關節外旋。",
+            breathing: "外旋與後拉時吐氣，控制回放時吸氣。",
+            avoid: "切忌聳肩或用斜方肌代償，重量寧輕勿重，重點是讓肩袖肌群充血發熱。"
+          }
+        },
+        {
+          id: "w_scap",
+          name: "肩胛伏地挺身",
+          meta: "10 下（1 組）",
+          sets: 1,
+          sec: 35,
+          cueDetails: {
+            setup: "高棒式姿勢，雙手撐在肩膀正下方、手肘全程打直鎖定，核心與臀部夾緊。",
+            execution: "保持手肘完全不彎曲，僅讓胸口下沉使兩片肩胛骨往中間夾緊，接著用力推地將上背撐高（前鋸肌發力）使肩胛骨往兩側展開。",
+            breathing: "胸口下沉夾背時吸氣，推地撑高上背時吐氣。",
+            avoid: "手肘不要彎曲做成一般伏地挺身，也不要塌腰或抬頭看前方。"
+          }
         }
       ];
-      const upperCool = [
-        { id: "c_chest", name: "牆柱／深蹲架單臂胸肌伸展", meta: "每側 35 秒（左右各 1 組）", sets: 2, sec: 35, cue: "前臂貼立柱微轉身拉開胸大肌，避免圓肩限制扣球。" },
-        { id: "c_lat", name: "跪姿背闊肌伸展", meta: "35 秒 × 2 組", sets: 2, sec: 35, cue: "雙手前伸臀部坐向腳跟，拉長扣球下壓主力肌群。" },
-        { id: "c_arm", name: "過頂三頭＋扶牆二頭伸展", meta: "各 30 秒（2 組）", sets: 2, sec: 30, cue: "舒緩上肢推拉與手臂超級組後的緊繃張力。" }
+
+      /* === 練後收操庫（室內有牆壁 vs 室外場無滾筒） === */
+      const ballCoolIndoor = [
+        {
+          id: "bc_in_hip",
+          name: "單側髖屈肌伸展（室內／有牆壁）",
+          meta: "每側 30–45s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "單膝跪在軟墊或折疊毛巾上，前腳踩實呈 90 度，單手可扶牆維持穩定。",
+            execution: "先做骨盆後傾（想像把尾椎往內捲、同時用力夾緊後側屁股），接著整個重心水平往前推約 5–10 公分，直到後腿大腿前側與鼠蹊部出現深層拉伸感。",
+            breathing: "保持深慢腹式呼吸，每次吐氣時再多夾緊一點後側臀肌。",
+            avoid: "千萬不要挺肚子拱腰往前頂！一旦拱腰，髖屈肌張力就會跑掉，反而壓迫腰椎。"
+          }
+        },
+        {
+          id: "bc_in_calf",
+          name: "靠牆小腿雙角度伸展（直膝＋微蹲各 30s）",
+          meta: "直膝 30s ＋ 微蹲 30s（左右各 1 組）",
+          sets: 2,
+          sec: 60,
+          cueDetails: {
+            setup: "雙手推牆呈弓箭步，後腳腳尖朝正前方、腳跟死死踩實地面。",
+            execution: "前 30 秒將後膝完全打直，重心前傾拉伸上層腓腸肌；後 30 秒保持後腳跟不離地，將後膝微彎下蹲，把張力轉移到深層比目魚肌與阿基里斯腱。",
+            breathing: "全程深長吐氣，感受小腿緊繃感隨呼吸慢慢融化。",
+            avoid: "後腳尖不要外八打開，腳跟不可離地，避免足弓塌陷代償。"
+          }
+        },
+        {
+          id: "bc_in_arm_chest",
+          name: "過頂三頭 ＋ 扶牆二頭／胸肌輕拉",
+          meta: "各 30s（左右各 1 組）",
+          sets: 2,
+          sec: 60,
+          cueDetails: {
+            setup: "站姿挺胸不拱腰，先做過頂三頭伸展，再轉身扶牆做二頭與胸大肌輕拉。",
+            execution: "慣用手舉高屈肘將手掌貼向兩肩胛骨之間，另一手輕壓手肘往後下方帶 30s；接著手臂往後伸直、大拇指朝上或朝下貼牆，身體微向對側轉開輕拉二頭與胸肌 30s。",
+            breathing: "維持平穩鼻吸嘴吐，伸展強度控制在微痠緊（約 6 分力）即可。",
+            avoid: "做過頂三頭時肋骨不要外翻頂腰，扶牆拉胸時肩膀下沉不聳肩。"
+          }
+        }
       ];
 
+      const ballCoolOutdoor = [
+        {
+          id: "bc_out_lunge",
+          name: "站姿大弓箭步（室外場免跪地）",
+          meta: "每側 35–45s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "站姿雙腳前後大跨步拉開距離，前膝微彎、後腳跟微抬起，雙手叉腰或扶欄杆。",
+            execution: "骨盆擺正並微微後傾、夾緊後側臀部，身體重心垂直往下沉，在不弄髒褲子的站姿下深層拉開後腿髖屈肌與股直肌。",
+            breathing: "緩慢吸氣 4 秒、吐氣 6 秒，讓打球緊繃的跨步肌群降溫。",
+            avoid: "上半身不要過度前傾趴在前腿上，保持軀幹直立才能精準拉到髖前側。"
+          }
+        },
+        {
+          id: "bc_out_calf",
+          name: "靠牆／網柱小腿伸展（直膝＋微蹲）",
+          meta: "每側 30–45s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "雙手扶場邊牆壁、圍網立柱或長椅背，後腳往後踩呈弓箭步，腳尖朝正前方。",
+            execution: "腳跟踩實地面，先直膝拉伸 20 秒、再微屈後膝下蹲拉伸 20 秒，完整釋放整晚助跑起跳與急停的小腿張力。",
+            breathing: "深呼吸放鬆小腿與足底筋膜。",
+            avoid: "後腳跟不要懸空，重心慢慢往前壓，不要彈震式用力猛推。"
+          }
+        },
+        {
+          id: "bc_out_quad_glute",
+          name: "站姿動態股四頭 ／ 4 字臀肌輕拉",
+          meta: "每側 35–45s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "單手扶牆或欄杆，先做單腳後勾拉股四頭，再換成單腳翹二郎腿（4 字）半蹲拉臀肌。",
+            execution: "股四頭採動態輕拉（勾住腳背夾臀拉緊 3 秒、微放 1 秒重複）；4 字臀肌時將一腳腳踝跨在另一腳膝蓋上方，臀部往後坐下感受深層梨狀肌與臀大肌伸展。",
+            breathing: "臀部往後坐時深吐氣，保持背部打直不圓背。",
+            avoid: "抓腳背拉股四頭時，膝蓋不要往外張開，讓兩側大腿保持平行。"
+          }
+        }
+      ];
+
+      const liftLowerCool = [
+        {
+          id: "c_hip",
+          name: outdoorMode ? "站姿大弓箭步髖屈肌伸展" : "跪姿髖屈肌伸展",
+          meta: "每側 30–45s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "單膝跪地（前膝 90 度），雙手叉腰或扶前膝，骨盆擺正。",
+            execution: "先將尾椎骨盆微微後傾並夾緊後側臀部，再將重心平穩往前推，感受大腿前側頂端深層拉開。",
+            breathing: "慢吸慢吐，每次吐氣讓髖關節前側多放鬆一分。",
+            avoid: "避免頂肚子拱腰代償，下背應保持平直無壓力。"
+          }
+        },
+        {
+          id: "c_calf",
+          name: "靠牆小腿雙角度伸展",
+          meta: "直膝＋微蹲各 30s（左右各 1 組）",
+          sets: 2,
+          sec: 60,
+          cueDetails: {
+            setup: "雙手推牆呈弓箭步，後腳腳尖朝正前方、腳跟踩實。",
+            execution: "先直膝伸展腓腸肌 30 秒，再保持腳跟貼地微蹲伸展比目魚肌 30 秒。",
+            breathing: "保持均勻深呼吸，不憋氣。",
+            avoid: "後腳跟不要離地，腳掌內側不要塌陷。"
+          }
+        },
+        {
+          id: "c_quad",
+          name: outdoorMode ? "站姿動態股四頭＋4 字臀肌輕拉" : "股四頭／臀肌滾筒放鬆",
+          meta: "各 30–40s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "大腿前側壓在滾筒上（手肘撐地如棒式），或單側臀部坐上滾筒並翹起同側腳踝。",
+            execution: "以每秒約 2–3 公分的極慢速度來回滾動大腿前側與臀大肌／臀中肌，遇到緊繃酸痛點時停留 10 秒深呼吸。",
+            breathing: "滾到酸痛點時切勿憋氣，用長吐氣讓肌肉神經放鬆。",
+            avoid: "不要快速來回狂滾，也不要直接重壓膝蓋骨或髖關節骨突處。"
+          }
+        }
+      ];
+
+      const liftUpperCool = [
+        {
+          id: "c_chest",
+          name: "深蹲架單臂胸肌伸展",
+          meta: "每側 30–45s（左右各 1 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "站在深蹲架立柱旁，單側手肘彎曲 90 度，前臂與手掌平貼立柱（手肘略高於肩膀）。",
+            execution: "同側腳往前跨半步，身體重心微前傾並向對側輕輕旋轉，拉開胸大肌與胸小肌。",
+            breathing: "深吸氣擴張胸廓，吐氣時柔和增加旋轉角度。",
+            avoid: "肩膀前側不可出現刺痛或擠壓感，肩胛骨保持下沉。"
+          }
+        },
+        {
+          id: "c_lat",
+          name: "跪姿背闊肌伸展",
+          meta: "30–45s（2 組）",
+          sets: 2,
+          sec: 40,
+          cueDetails: {
+            setup: "雙膝跪地，雙手往前伸直撐在地面或長凳邊緣，大拇指朝向天花板。",
+            execution: "將臀部慢慢往腳跟方向後坐，同時讓胸口與腋窩自然往地面下沉，拉長整條背闊肌與大圓肌。",
+            breathing: "胸口下沉時深吐氣，感受兩側腋下後方被拉開。",
+            avoid: "不要過度折下背，保持下腹微收把伸展集中在上背與腋下。"
+          }
+        },
+        {
+          id: "c_arm",
+          name: "過頂三頭 ＋ 扶牆二頭伸展",
+          meta: "各 30s（左右各 1 組）",
+          sets: 2,
+          sec: 60,
+          cueDetails: {
+            setup: "站姿挺胸，先單手屈肘繞過頭頂摸上背，另一手輕扶手肘；接著手臂後伸扶牆。",
+            execution: "過頂三頭輕壓 30 秒舒緩長頭；隨後手臂打直往後貼牆、大拇指朝下微轉身拉伸二頭肌 30 秒。",
+            breathing: "均勻慢呼吸，消除手臂充血後的緊繃感。",
+            avoid: "頸部保持放鬆不要低頭擠壓下巴，拉二頭時手肘保持微彈性不鎖死。"
+          }
+        }
+      ];
+
+      /* === 週一、週四：打球日（只留練後收操 5–8 分鐘） === */
+      if (dayKey === "mon" || dayKey === "thu") {
+        return {
+          isBallDayOnlyCool: true,
+          warmup: [],
+          main: [],
+          cooldown: outdoorMode ? ballCoolOutdoor : ballCoolIndoor
+        };
+      }
+
+      /* === 週二：重訓 A（下肢肌力＋離心煞車） === */
       if (dayKey === "tue") {
         return {
-          warmup: lowerWarm,
+          isBallDayOnlyCool: false,
+          warmup: lowerWarm.concat(tueExtraWarm),
           main: [
-            { id: "m_a1", code: "A1", name: "槓鈴深蹲（或六角槓硬舉）", sets: 5, reps: 5, weight: 80, bodyweight: false, restSec: 150, cue: "推起要快、核心繃緊；若昨晚沒睡好可減 1 組或降重 10%。" },
-            { id: "m_a2", code: "A2", name: "保加利亞分腿蹲（左腳先做・慢下 3s・左多 1 組）", sets: 4, reps: 8, weight: 60, bodyweight: false, restSec: 90, cue: "左腳做 4 組、右腳做 3 組，下放慢數 3 秒修補 17.9% 煞車落差。" },
-            { id: "m_a3", code: "A3", name: "單腳羅馬尼亞硬舉（左腳先做）", sets: 3, reps: 8, weight: 20, bodyweight: false, restSec: 90, cue: "髖關節往後推到底、骨盆不翻轉，感受腿後側張力。" },
-            { id: "m_a4", code: "A4", name: "懸吊／仰臥抬腿捲骨盆", sets: 3, reps: 10, weight: 0, bodyweight: true, sec: 30, restSec: 75, cue: "頂點將骨盆往上捲，雕刻下腹肌線條。" }
+            {
+              id: "m_a1",
+              code: "A1",
+              name: "槓鈴深蹲／六角槓硬舉",
+              sets: 5,
+              reps: 5,
+              weight: 80,
+              bodyweight: false,
+              restSec: 150,
+              cueDetails: {
+                setup: "槓鈴深蹲：槓置於斜方肌上束，雙腳與肩同寬、吸滿氣將腹內壓撐滿 360 度；六角槓硬舉：站於框內中央、臀部後推背打直。",
+                execution: "離心下放控制約 2 秒（膝蓋對準第二、三腳趾方向），到達最低點不借力反彈，向心推起時全力踩穿地板爆發加速。",
+                breathing: "動作前大口吸氣憋住（伐氏操作）穩定脊柱，推過最吃力粘滯點後吐氣。",
+                avoid: "起身時屁股不要比肩膀先衝高（避免變早安式代償），膝蓋嚴禁內扣。"
+              }
+            },
+            {
+              id: "m_a2",
+              code: "A2",
+              name: "保加利亞分腿蹲（左腳先做・慢下 3 秒）",
+              sets: 4,
+              reps: 8,
+              weight: 60,
+              bodyweight: false,
+              restSec: 90,
+              unilateralLeftExtra: true,
+              setLabels: ["左1", "右1", "左2", "右2", "左3", "右3", "左4"],
+              cueDetails: {
+                setup: "前腳（左腳先做）踩實地面、距離後方板凳約 2.5～3 個腳掌長，後腳腳背輕放凳面，軀幹微前傾約 15 度。",
+                execution: "默數「3、2、1」極慢離心下放，讓前側髖與膝同時屈曲直到後膝接近地面，前腳整片腳掌發力蹬起（左腳共 4 組、右腳 3 組，修正 17.9% 煞車落差）。",
+                breathing: "慢下 3 秒過程中穩定吸氣，蹬起站直時用力吐氣。",
+                avoid: "後腳不要過度用力蹬凳借力，重心 80% 放在前腳；前膝保持與腳尖同向不內塌。"
+              }
+            },
+            {
+              id: "m_a3",
+              code: "A3",
+              name: "單腿羅馬尼亞硬舉（左腳先做）",
+              sets: 3,
+              reps: 8,
+              weight: 20,
+              bodyweight: false,
+              restSec: 90,
+              cueDetails: {
+                setup: "左腳先做，支撐腳膝蓋保持微彎固定角度（約 15 度），雙手或對側手持啞鈴貼近大腿前側，肩胛下沉。",
+                execution: "想像屁股往正後方推去關上一扇門，後腿自然向後延伸打直，直到上半身接近與地面平行、腿後側強烈緊繃，再由臀腿收縮拉回站直。",
+                breathing: "髖屈後推下放時吸氣，臀部夾緊拉起時吐氣。",
+                avoid: "骨盆兩側要像車頭燈一樣朝正下方，切忌為了下放更低而翻轉髖部或圓背。"
+              }
+            },
+            {
+              id: "m_a4",
+              code: "A4",
+              name: "懸吊／仰臥抬腿捲骨盆",
+              sets: 3,
+              reps: 12,
+              weight: 0,
+              bodyweight: true,
+              restSec: 75,
+              cueDetails: {
+                setup: "懸吊於單槓（肩胛下沉不聳肩）或仰臥雙手抓穩長凳邊緣，雙腿併攏微屈膝。",
+                execution: "關鍵在最後 30%：不只是把腳抬高，而是在大腿抬至水平後「主動把尾椎與骨盆往上捲離槓面／墊面」，頂點停頓 1 秒再慢放。",
+                breathing: "捲起骨盆至最高點時用力吐盡空氣，下放時吸氣控制不甩動。",
+                avoid: "不要靠身體前後擺盪借力，下放時腳跟不要完全放鬆落地，保持下腹持續張力。"
+              }
+            }
           ],
-          cooldown: lowerCool
+          cooldown: liftLowerCool
         };
       }
+
+      /* === 週三：重訓 B（上肢厚度＋扣球旋轉） === */
       if (dayKey === "wed") {
         return {
+          isBallDayOnlyCool: false,
           warmup: upperWarm,
           main: [
-            { id: "m_b1", code: "B1", name: "滑輪機爆發伐木／地雷管旋轉推舉", sets: 4, reps: 6, weight: 15, bodyweight: false, restSec: 90, cue: "後腳蹬地轉髖帶動軀幹爆發推出，模擬扣球動力鏈。" },
-            { id: "m_b2", code: "B2", name: "上斜啞鈴臥推（30 度）", sets: 4, reps: 8, weight: 20, bodyweight: false, restSec: 90, cue: "撐起上胸厚度，肩胛微內收穩定。" },
-            { id: "m_b3", code: "B3", name: "胸托划船機／坐姿滑輪划船", sets: 4, reps: 10, weight: 40, bodyweight: false, restSec: 90, cue: "沉肩夾背拉向肚臍下緣，增加中背厚度。" },
-            { id: "m_b4", code: "B4", name: "引體向上／高位下拉", sets: 3, reps: 8, weight: 17.5, bodyweight: false, restSec: 90, cue: "背闊肌發力帶動手肘下壓，強化扣球下壓力量。" },
-            { id: "m_b5a", code: "B5a", name: "滑輪過頂三頭伸展（超級組）", sets: 3, reps: 12, weight: 12.5, bodyweight: false, restSec: 20, cue: "主攻三頭長頭臂圍，做完喘氣 20 秒接 B5b。" },
-            { id: "m_b5b", code: "B5b", name: "滑輪二頭彎舉（左手先做・多 1 組）", sets: 4, reps: 12, weight: 5, bodyweight: false, restSec: 75, cue: "左手做 4 組、右手做 3 組，平衡雙臂圍度。" },
-            { id: "m_b6", code: "B6", name: "跪姿滑輪捲腹", sets: 3, reps: 15, weight: 17.5, bodyweight: false, restSec: 60, cue: "胸口與骨盆互相靠近捲起腹直肌。" }
+            {
+              id: "m_b1",
+              code: "B1",
+              name: "滑輪機爆發伐木／地雷管旋轉推舉（左手先做）",
+              sets: 4,
+              reps: 6,
+              weight: 15,
+              bodyweight: false,
+              restSec: 90,
+              cueDetails: {
+                setup: "左手先做，採前後分腿站姿（異側腳在前），雙手握把置於後側肩胸前，核心與臀部繃緊。",
+                execution: "由後腳腳掌蹬地、轉動髖部帶動胸椎爆發旋轉，將把手沿對角線高速推出，模擬排球扣球時的「下肢→核心→上肢」動力鏈傳遞，回放時控制 2 秒。",
+                breathing: "爆發轉體推出瞬間短促有力吐氣（「嘶！」），控制回放時吸氣。",
+                avoid: "不要只用手臂硬拉或硬推，力量必須從地面轉髖發動；核心繃緊防止腰椎過度扭轉。"
+              }
+            },
+            {
+              id: "m_b2",
+              code: "B2",
+              name: "上斜啞鈴臥推（30 度）",
+              sets: 4,
+              reps: 8,
+              weight: 20,
+              bodyweight: false,
+              restSec: 90,
+              cueDetails: {
+                setup: "將重訓椅調至 30 度（約第二格），雙腳踩穩地板，肩胛骨後收下沉貼緊椅背，大臂與軀幹呈約 45–60 度夾角。",
+                execution: "下放啞鈴至上胸外側（感受胸肌充分拉長），停留 0.5 秒後由上胸發力將啞鈴往上推向視線正上方，頂端不互相碰撞。",
+                breathing: "慢放 2 秒吸氣，發力推起時吐氣。",
+                avoid: "椅背不要調太陡（超過 45 度會變成前三角肌主導），手腕保持中立不往後折。"
+              }
+            },
+            {
+              id: "m_b3",
+              code: "B3",
+              name: "胸托划船機／坐姿滑輪划船",
+              sets: 4,
+              reps: 10,
+              weight: 40,
+              bodyweight: false,
+              restSec: 90,
+              cueDetails: {
+                setup: "胸口緊貼靠墊（或坐姿挺胸不後仰），雙手握把，先將肩膀往下沉遠離耳朵。",
+                execution: "想像手肘往身後口袋方向後拉，在頂點用力將兩片肩胛骨往中間夾緊停頓 1 秒，再控制 2 秒往前延伸拉開中背。",
+                breathing: "後拉夾背時吐氣，向前伸展放回時吸氣。",
+                avoid: "切忌聳肩或用身體後仰甩動借力，把重量完全交給中斜方肌與菱形肌增加背厚度。"
+              }
+            },
+            {
+              id: "m_b4",
+              code: "B4",
+              name: "引體向上／高位下拉",
+              sets: 3,
+              reps: 8,
+              weight: 17.5,
+              bodyweight: false,
+              restSec: 90,
+              cueDetails: {
+                setup: "雙手略寬於肩正握橫槓，胸口微挺起朝向橫槓方向，啟動前先做「肩胛下壓」啟動背闊肌。",
+                execution: "想像把兩側手肘垂直往下壓向身體兩側（模擬扣球下壓路徑），將橫槓拉至鎖骨上方，頂點夾緊背闊肌再慢放至手臂完全伸直。",
+                breathing: "下拉（或拉起身體）時吐氣，控制回放時吸氣。",
+                avoid: "下巴不要刻意往前伸去湊橫槓，也不要在最低點圓肩拱背。"
+              }
+            },
+            {
+              id: "m_b5a",
+              code: "B5a",
+              name: "滑輪過頂三頭伸展（超級組，接 B5b 休 20s）",
+              sets: 3,
+              reps: 12,
+              weight: 12.5,
+              bodyweight: false,
+              restSec: 20,
+              cueDetails: {
+                setup: "背對滑輪機（滑輪調至低位或中位），雙手抓繩索舉過頭頂，大臂固定在耳朵兩側、身體微前傾弓箭步站穩。",
+                execution: "大臂完全鎖定不動，前臂往頭後方深屈伸展三頭肌長頭，接著用力伸直手肘並將繩索兩端微往外分開，做完直接休 20 秒接 B5b。",
+                breathing: "伸直手臂頂峰收縮時吐氣，慢放回頭後時吸氣。",
+                avoid: "手肘不要往兩側大幅外開，肋骨下壓不拱腰。"
+              }
+            },
+            {
+              id: "m_b5b",
+              code: "B5b",
+              name: "滑輪二頭彎舉（超級組，左手先做・多 1 組）",
+              sets: 4,
+              reps: 12,
+              weight: 5,
+              bodyweight: false,
+              restSec: 75,
+              unilateralLeftExtra: true,
+              setLabels: ["左1", "右1", "左2", "右2", "左3", "右3", "左4"],
+              cueDetails: {
+                setup: "左手先做，單手握D型把（或直桿單側發力），大臂自然垂放於身體微前方並貼穩身側，掌心朝上。",
+                execution: "保持手腕中立不內捲，由二頭肌收縮將把手彎舉至肩膀前方頂峰收縮 1 秒，離心慢放 2 秒（左手共 4 組、右手 3 組，追平雙臂圍度）。",
+                breathing: "向上彎舉時吐氣，控制下放時吸氣。",
+                avoid: "身體不要後仰甩動，手肘不要往後縮（否則張力會跑掉）。"
+              }
+            },
+            {
+              id: "m_b6",
+              code: "B6",
+              name: "跪姿滑輪捲腹",
+              sets: 3,
+              reps: 15,
+              weight: 17.5,
+              bodyweight: false,
+              restSec: 60,
+              cueDetails: {
+                setup: "面對滑輪機跪在軟墊上，雙手抓繩索固定在耳朵兩側或頭頂，臀部固定不動。",
+                execution: "想像把胸口往下捲向肚臍（像蝦米一樣把上背捲圓），用腹直肌把重量往下拉，頂點用力吐氣擠壓腹肌 1 秒再慢放。",
+                breathing: "向下捲腹時用力吐氣，回放伸展腹部時吸氣。",
+                avoid: "屁股不要往後坐向腳跟（變成髖屈代償），全程保持髖關節角度固定。"
+              }
+            }
           ],
-          cooldown: upperCool
+          cooldown: liftUpperCool
         };
       }
+
+      /* === 週五：重訓 C（彈跳吸震＋手臂肩膀補量） === */
       if (dayKey === "fri") {
         return {
-          warmup: lowerWarm.concat(upperWarm),
+          isBallDayOnlyCool: false,
+          warmup: lowerWarm,
           main: [
-            { id: "m_c1", code: "C1", name: "原地腳踝小跳（Pogo Jumps）", sets: 3, reps: 20, weight: 0, bodyweight: true, sec: 20, restSec: 60, cue: "膝蓋微彎鎖定、只用腳踝快速彈起，每組 20 秒。" },
-            { id: "m_c2", code: "C2", name: "無反彈單腳箱上跳下定格（30cm）", sets: 3, reps: 5, weight: 0, bodyweight: true, sec: 3, restSec: 75, cue: "單腳落地瞬間定格 3 秒不晃動，修補 23% 落地不對稱。" },
-            { id: "m_c3a", code: "C3a", name: "啞鈴側平舉（超級組）", sets: 4, reps: 12, weight: 8, bodyweight: false, restSec: 20, cue: "撐寬肩膀視覺厚度，接 C3b 休 20 秒。" },
-            { id: "m_c3b", code: "C3b", name: "臉拉 Face Pull（超級組）", sets: 4, reps: 15, weight: 15, bodyweight: false, restSec: 75, cue: "拉向眉心並外旋手腕，保護扣球肩膀。" },
-            { id: "m_c4a", code: "C4a", name: "啞鈴槌式彎舉（左手先做・多 1 組）", sets: 4, reps: 10, weight: 12, bodyweight: false, restSec: 20, cue: "左手做 4 組、右手做 3 組，強化肱肌與前臂。" },
-            { id: "m_c4b", code: "C4b", name: "仰臥啞鈴三頭伸展（Skull Crusher）", sets: 3, reps: 12, weight: 10, bodyweight: false, restSec: 75, cue: "大臂固定微後傾，下放至頭頂後方再伸直。" },
-            { id: "m_c5", code: "C5", name: "健腹輪", sets: 3, reps: 10, weight: 0, bodyweight: true, restSec: 60, cue: "核心抗伸展不塌腰，雕刻六塊肌。" }
+            {
+              id: "m_c1",
+              code: "C1",
+              name: "原地腳踝小跳（Pogo Jumps）",
+              sets: 3,
+              reps: 20,
+              weight: 0,
+              bodyweight: true,
+              sec: 20,
+              restSec: 60,
+              cueDetails: {
+                setup: "雙腳與髖同寬站立，膝蓋保持微彎固定角度，雙手叉腰或自然放身側，腳尖微微勾起。",
+                execution: "把小腿與阿基里斯腱想像成一根硬彈簧，前腳掌觸地瞬間用最短觸地時間垂直往上彈起，每組持續快速彈跳 20 秒。",
+                breathing: "保持有節奏的短促呼吸，核心全程微繃維持軀幹筆直。",
+                avoid: "不要深蹲彎膝蓋去跳，也不需要追求跳很高，重點是「觸地時間極短、腳踝剛性」。"
+              }
+            },
+            {
+              id: "m_c2",
+              code: "C2",
+              name: "無反彈單腳箱上跳下定格（30cm 軟箱）",
+              sets: 3,
+              reps: 5,
+              weight: 0,
+              bodyweight: true,
+              sec: 3,
+              restSec: 75,
+              cueDetails: {
+                setup: "站在 30cm 軟箱邊緣，單腳站立準備（左腳、右腳輪流各 5 下）。",
+                execution: "向前輕跨步自然落下（不要往上跳高），單腳前腳掌先著地順勢緩衝屈髖屈膝，落地瞬間「像雕像一樣完全定格 3 秒」不晃動、膝蓋不內扣。",
+                breathing: "落下瞬間吸氣繃緊核心，定格 3 秒過程中保持穩定呼吸。",
+                avoid: "落地時膝蓋嚴禁往內塌陷，也不要出現二次小跳調整重心，專注修補單腳吸震穩定度。"
+              }
+            },
+            {
+              id: "m_c3a",
+              code: "C3a",
+              name: "啞鈴側平舉（超級組，接 C3b）",
+              sets: 4,
+              reps: 12,
+              weight: 8,
+              bodyweight: false,
+              restSec: 20,
+              cueDetails: {
+                setup: "站姿核心收緊、身體微前傾 10 度，雙手持啞鈴置於大腿外側，手肘微彎固定角度。",
+                execution: "沉肩不聳肩，想像由手肘往兩側遠處推開，將啞鈴抬至與肩膀同高（肩胛平面微往前 30 度），頂點微停再慢放 2 秒，做完接 C3b。",
+                breathing: "平舉抬起時吐氣，慢放回大腿側時吸氣。",
+                avoid: "千萬不要聳起斜方肌或用身體甩動借力，手腕不要高於手肘。"
+              }
+            },
+            {
+              id: "m_c3b",
+              code: "C3b",
+              name: "臉拉 Face Pull（超級組）",
+              sets: 4,
+              reps: 15,
+              weight: 15,
+              bodyweight: false,
+              restSec: 75,
+              cueDetails: {
+                setup: "滑輪調至眼睛高度，雙手正握（大拇指朝向自己）抓緊繩索兩端，後退一步站穩。",
+                execution: "將繩索中心拉向眉心方向，同時雙手往兩側拉開並做「肩關節外旋」（大拇指朝後方指），頂點用力擠壓後三角與肩袖 1 秒。",
+                breathing: "後拉外旋時吐氣，控制回放時吸氣。",
+                avoid: "不要手肘下垂變成划船，保持手肘與肩膀同高並全程沉肩。"
+              }
+            },
+            {
+              id: "m_c4a",
+              code: "C4a",
+              name: "啞鈴槌式彎舉（超級組，左手先做・多 1 組，接 C4b 休 20s）",
+              sets: 4,
+              reps: 10,
+              weight: 12,
+              bodyweight: false,
+              restSec: 20,
+              unilateralLeftExtra: true,
+              setLabels: ["左1", "右1", "左2", "右2", "左3", "右3", "左4"],
+              cueDetails: {
+                setup: "左手先做，採對握（掌心相對、大拇指朝前），大臂貼穩身側不晃動。",
+                execution: "專注使用肱肌與肱橈肌將啞鈴往上彎舉至前臂垂直地面，頂峰收縮 1 秒後慢放 2 秒（左手共 4 組、右手 3 組），做完休 20 秒接 C4b。",
+                breathing: "彎舉向上時吐氣，控制下放時吸氣。",
+                avoid: "手腕保持中立挺直不內翻，身體不要前後搖晃借力。"
+              }
+            },
+            {
+              id: "m_c4b",
+              code: "C4b",
+              name: "仰臥啞鈴三頭伸展（Skull Crusher）",
+              sets: 3,
+              reps: 12,
+              weight: 10,
+              bodyweight: false,
+              restSec: 75,
+              cueDetails: {
+                setup: "仰臥平躺於長凳，雙手持啞鈴（掌心相對）推起後，將大臂微微往頭頂方向後傾約 15 度並鎖定不動。",
+                execution: "僅彎曲手肘將啞鈴慢放至頭頂後方（保持三頭肌持續張力），再由三頭肌收縮伸直手肘回到起始角度。",
+                breathing: "屈肘下放時吸氣，伸直推起時吐氣。",
+                avoid: "手肘不要往兩側外開，也不要在最高點把大臂推回垂直地面（會失去張力）。"
+              }
+            },
+            {
+              id: "m_c5",
+              code: "C5",
+              name: "健腹輪（健身工廠可用滑輪直臂下壓棒式／抗力球前推替代）",
+              sets: 3,
+              reps: 10,
+              weight: 0,
+              bodyweight: true,
+              restSec: 60,
+              cueDetails: {
+                setup: "跪姿雙手握緊健腹輪把手（或前臂放抗力球上／面對滑輪直臂下壓後做棒式），先做骨盆後傾、夾緊臀部與下腹。",
+                execution: "保持骨盆後傾與上背微圓，核心與背闊肌共同控制身體往前延伸推出至個人極限（下背不塌陷的位置），再用腹肌拉回起始點。",
+                breathing: "往前推出時緩慢吸氣保持腹壓，拉回時用力吐氣。",
+                avoid: "【健身工廠替代】若現場無健腹輪，可用「滑輪直臂下壓棒式」、「抗力球前推」或「長槓桿棒式（手肘往前踩遠）」替代；全程嚴禁塌腰折下背！"
+              }
+            }
           ],
-          cooldown: lowerCool.concat(upperCool)
+          cooldown: liftLowerCool.concat(liftUpperCool)
         };
       }
+
+      /* === 週六、週日：休息／恢復日（低碳水 1,900 kcal） === */
+      if (dayKey === "sat") {
+        return {
+          isBallDayOnlyCool: false,
+          warmup: [],
+          main: [
+            {
+              id: "m_sat_1",
+              code: "SAT1",
+              name: "輕度伸展或胸椎開書式放鬆（10–15 分鐘）",
+              sets: 2,
+              reps: 10,
+              weight: 0,
+              bodyweight: true,
+              sec: 45,
+              restSec: 45,
+              cueDetails: {
+                setup: "側躺屈膝 90 度（上方膝蓋可壓在滾筒或枕頭上固定骨盆），雙手往前伸直合掌。",
+                execution: "上方手臂像翻開書本一樣畫大圓往另一側地板打開，視線跟隨指尖、讓上背與胸口充分展開，停留 2 秒後合回（每側 10 次）。",
+                breathing: "手臂打開擴胸時深長吐氣 5 秒，合回時吸氣。",
+                avoid: "上方膝蓋不要離開地面或滾筒，確保旋轉完全發生在胸椎而非腰椎。"
+              }
+            }
+          ],
+          cooldown: liftUpperCool
+        };
+      }
+
+      /* 週日：恢復日（復燃練球已取消） */
       return {
-        warmup: dayKey === "sat" ? upperWarm : lowerWarm,
+        isBallDayOnlyCool: false,
+        warmup: [],
         main: [
           {
-            id: "m_" + dayKey + "_1",
-            code: dayKey.toUpperCase() + "1",
-            name: dayKey === "sat" ? "側躺開書式伸展＋低強度放鬆" : "賽前神經預熱＋助跑起跳煞車雙腳平衡",
-            sets: 3, reps: 10, weight: 0, bodyweight: true, sec: 30, restSec: 60,
-            cue: dayKey === "sat" ? "輕柔拉開胸椎與緊繃肌群，不追求痠痛。" : "專注起跳煞車雙腳同時踩穩與空中收腹鞭打。"
+            id: "m_sun_1",
+            code: "SUN1",
+            name: "完全休息或居家 8–10 分鐘動態伸展／滾筒放鬆",
+            sets: 2,
+            reps: 8,
+            weight: 0,
+            bodyweight: true,
+            sec: 40,
+            restSec: 45,
+            cueDetails: {
+              setup: "復燃練球已取消！今日以完全神經與肌肉恢復為主，若身體微緊可拿滾筒或瑜珈墊進行輕度放鬆。",
+              execution: "輕慢滾動股四頭肌、臀肌與上背胸椎（各 30–40 秒），搭配世界最偉大伸展每側 4–5 下促進全身血液循環。",
+              breathing: "全程保持副交感神經放鬆的深慢呼吸，配合低碳水 1,900 kcal 穩定燃脂。",
+              avoid: "不進行高強度跳躍或力竭訓練，讓下肢肌腱與中樞神經充飽電迎接週一。"
+            }
           }
         ],
-        cooldown: dayKey === "sat" ? lowerCool.concat(upperCool) : lowerCool
+        cooldown: liftLowerCool
       };
     }
 
     function createDefaultState() {
       const today = getTodayISO();
       const dayKey = getWeekdayKeyFromISO(today);
-
-      const tuePlan = buildDayPlan("tue", false);
-      tuePlan.main[1].sets = 3;
-      const tueSetLogs = {
-        w_ankle: [true, true], w_wgs: [true, true], w_glute: [true, true],
-        m_a1: [true, true, true, true, true],
-        m_a2: [true, true, true],
-        m_a3: [true, true, true],
-        m_a4: [true, true, true],
-        c_hip: [true, true], c_calf: [true, true], c_quad: [true, true]
-      };
-
-      const wedPlan = buildDayPlan("wed", false);
-      const wedSetLogs = {
-        w_thoracic: [true, true], w_scap: [true, true],
-        m_b1: [true, true, true, true],
-        m_b2: [true, true, true, true],
-        m_b3: [true, true, true, true],
-        m_b4: [true, true, true],
-        m_b5a: [true, true, true],
-        m_b5b: [true, true, true, true],
-        m_b6: [true, true, true],
-        c_chest: [true, true], c_lat: [true, true], c_arm: [true, true]
-      };
 
       const st = {
         activeTab: "workout",
@@ -903,42 +1485,35 @@ function doGet(e) {
         quickFoods: JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS)),
         baselines: {
           "A1": "5×5 @ 80kg",
-          "A2": "3×8 @ 60kg",
+          "A2": "左4/右3×8 @ 60kg",
           "A3": "3×8 @ 20kg",
-          "A4": "3×10 @ 徒手",
+          "A4": "3×12 @ 徒手",
           "B1": "4×6 @ 15kg",
           "B2": "4×8 @ 20kg",
           "B3": "4×10 @ 40kg",
           "B4": "3×8 @ 17.5kg",
           "B5a": "3×12 @ 12.5kg",
-          "B5b": "4×12 @ 5kg",
-          "B6": "3×15 @ 17.5kg"
+          "B5b": "左4/右3×12 @ 5kg",
+          "B6": "3×15 @ 17.5kg",
+          "C1": "3×20s @ 徒手",
+          "C2": "3×5 @ 徒手",
+          "C3a": "4×12 @ 8kg",
+          "C3b": "4×15 @ 15kg",
+          "C4a": "左4/右3×10 @ 12kg",
+          "C4b": "3×12 @ 10kg",
+          "C5": "3×10 @ 徒手"
         },
-        recordsByDate: {
-          "2026-11-24": {
-            dayKey: "tue",
-            plan: tuePlan,
-            checks: {},
-            setLogs: tueSetLogs,
-            meals: [],
-            water: 2400,
-            creatine: true
-          },
-          "2026-11-25": {
-            dayKey: "wed",
-            plan: wedPlan,
-            checks: {},
-            setLogs: wedSetLogs,
-            meals: [
-              { id: "hist_1125_1", name: "週三全天飲食總結（2026-11-25）", kcal: 2309, pro: 147, carb: 233, fat: 88 }
-            ],
-            water: 2550,
-            creatine: true
-          }
-        }
+        recordsByDate: {}
       };
       ensureDateRecord(st, today, dayKey);
       return st;
+    }
+
+    function getTotalSetsForItem(item) {
+      if (item.unilateralLeftExtra && Array.isArray(item.setLabels)) {
+        return item.setLabels.length;
+      }
+      return Math.max(1, item.sets || 1);
     }
 
     function ensureDateRecord(st, dateStr, forcedDayKey) {
@@ -959,7 +1534,7 @@ function doGet(e) {
       if (!rec.checks) rec.checks = {};
       ["warmup", "main", "cooldown"].forEach(function(stage) {
         (rec.plan[stage] || []).forEach(function(item) {
-          const totalSets = Math.max(1, item.sets || 1);
+          const totalSets = getTotalSetsForItem(item);
           if (!Array.isArray(rec.setLogs[item.id])) {
             const wasDone = !!rec.checks[item.id];
             rec.setLogs[item.id] = Array(totalSets).fill(wasDone);
@@ -980,10 +1555,8 @@ function doGet(e) {
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
-          localStorage.getItem("strong_journal_complete_v15") ||
-          localStorage.getItem("strong_journal_complete_v14") ||
-          localStorage.getItem("strong_journal_complete_v13") ||
-          localStorage.getItem("strong_journal_complete_v12");
+          localStorage.getItem("strong_journal_complete_v16") ||
+          localStorage.getItem("strong_journal_complete_v15");
         if (!raw) return createDefaultState();
         const parsed = Object.assign(createDefaultState(), JSON.parse(raw));
         if (!Array.isArray(parsed.quickFoods) || !parsed.quickFoods.length) {
@@ -1083,7 +1656,7 @@ function doGet(e) {
       ensureDateRecord(state, state.selectedDate);
       saveState();
       renderWorkout();
-      showToast(state.outdoorMode ? "已切換室外場無滾筒替代熱身" : "已切換室內健身房熱身");
+      showToast(state.outdoorMode ? "已切換室外場無滾筒模式" : "已切換室內／有牆壁模式");
     }
 
     function togglePoorSleep() {
@@ -1129,7 +1702,7 @@ function doGet(e) {
     }
 
     function getSetArray(rec, item) {
-      const total = Math.max(1, item.sets || 1);
+      const total = getTotalSetsForItem(item);
       if (!Array.isArray(rec.setLogs[item.id])) {
         rec.setLogs[item.id] = Array(total).fill(!!rec.checks[item.id]);
       }
@@ -1153,10 +1726,11 @@ function doGet(e) {
         state.xp += 5;
         playBeep(880, 0.08);
         if (stageKey === "main" && restSec) openRestTimer(restSec);
+        const label = (item.setLabels && item.setLabels[setIdx]) ? item.setLabels[setIdx] : ("第 " + (setIdx + 1) + " 組");
         if (doneCount === arr.length) {
           showToast((item.code ? item.code + " " : "") + "全部 " + arr.length + " 組已完成！");
         } else {
-          showToast((item.code ? item.code + " " : "") + "已完成第 " + (setIdx + 1) + " 組（" + doneCount + "/" + arr.length + "）");
+          showToast((item.code ? item.code + " " : "") + "已完成 " + label + "（" + doneCount + "/" + arr.length + "）");
         }
       }
       saveState();
@@ -1185,6 +1759,10 @@ function doGet(e) {
       const item = rec.plan.main.find(function(x) { return x.id === itemId; });
       if (!item) return;
       if (field === "sets") {
+        if (item.unilateralLeftExtra) {
+          item.unilateralLeftExtra = false;
+          item.sets = 4;
+        }
         item.sets = Math.max(1, Math.min(10, item.sets + delta));
         getSetArray(rec, item);
         rec.checks[item.id] = rec.setLogs[item.id].every(Boolean);
@@ -1210,7 +1788,12 @@ function doGet(e) {
     function applyDeloadToday() {
       const rec = getCurrentRecord();
       rec.plan.main.forEach(function(item) {
-        if (item.sets > 2) {
+        if (item.unilateralLeftExtra) {
+          item.unilateralLeftExtra = false;
+          item.sets = 3;
+          getSetArray(rec, item);
+          rec.checks[item.id] = rec.setLogs[item.id].every(Boolean);
+        } else if (item.sets > 2) {
           item.sets -= 1;
           getSetArray(rec, item);
           rec.checks[item.id] = rec.setLogs[item.id].every(Boolean);
@@ -1224,6 +1807,19 @@ function doGet(e) {
       showToast("已套用今日降載（減 1 組・降重 10%）");
     }
 
+    function renderCueHtml(item) {
+      if (item.cueDetails) {
+        const d = item.cueDetails;
+        return '<div id="cue_' + item.id + '" class="cue-box hidden">' +
+          '<div class="cue-detail-row"><span class="cue-tag">起始姿勢</span>' + d.setup + '</div>' +
+          '<div class="cue-detail-row"><span class="cue-tag">動作軌跡</span>' + d.execution + '</div>' +
+          '<div class="cue-detail-row"><span class="cue-tag">呼吸節奏</span>' + d.breathing + '</div>' +
+          '<div class="cue-detail-row"><span class="cue-tag">代償提醒</span>' + d.avoid + '</div>' +
+        '</div>';
+      }
+      return '<div id="cue_' + item.id + '" class="cue-box hidden">' + (item.cue || "") + '</div>';
+    }
+
     function renderSetBubblesHtml(stageKey, item, setArr) {
       const doneCount = setArr.filter(Boolean).length;
       const total = setArr.length;
@@ -1233,10 +1829,11 @@ function doGet(e) {
       let bubbles = "";
       for (let i = 0; i < total; i++) {
         const isDone = !!setArr[i];
+        const lbl = (item.setLabels && item.setLabels[i]) ? item.setLabels[i] : String(i + 1);
         bubbles += '<button type="button" class="set-bubble ' + (isDone ? "done" : "") + '" ' +
           'onclick="toggleSingleSet(\'' + stageKey + '\',\'' + item.id + '\',' + i + ',' + restVal + ')" ' +
-          'title="第 ' + (i + 1) + ' 組">' +
-          (isDone ? "✓" : (i + 1)) +
+          'title="' + lbl + '">' +
+          (isDone ? "✓" : lbl) +
         '</button>';
       }
 
@@ -1252,9 +1849,26 @@ function doGet(e) {
       const meta = DAY_META[rec.dayKey] || DAY_META.thu;
       document.getElementById("workoutDayTitle").textContent = state.selectedDate + "｜" + meta.title;
       document.getElementById("workoutDayNote").textContent = meta.note;
-      document.getElementById("warmupModeTag").textContent = state.outdoorMode ? "室外無滾筒模式" : "室內健身房模式";
 
-      document.getElementById("warmupList").innerHTML = rec.plan.warmup.map(function(item) {
+      const isBallOnly = !!rec.plan.isBallDayOnlyCool || (rec.dayKey === "mon" || rec.dayKey === "thu");
+      document.getElementById("ballDayOnlyBanner").classList.toggle("hidden", !isBallOnly);
+      document.getElementById("btnToggleCodeBox").classList.toggle("hidden", isBallOnly);
+
+      const hasWarmup = Array.isArray(rec.plan.warmup) && rec.plan.warmup.length > 0;
+      const hasMain = Array.isArray(rec.plan.main) && rec.plan.main.length > 0;
+
+      document.getElementById("warmupStageBox").classList.toggle("hidden", !hasWarmup);
+      document.getElementById("mainStageBox").classList.toggle("hidden", !hasMain);
+
+      document.getElementById("warmupModeTag").textContent = state.outdoorMode ? "室外無滾筒模式" : "室內健身房模式";
+      document.getElementById("cooldownStageTitle").textContent = isBallOnly
+        ? "🧘 練球後收操（5–8 分鐘）"
+        : "🧘 階段三：練後靜態收操";
+      document.getElementById("cooldownModeTag").textContent = state.outdoorMode
+        ? "室外場無滾筒版（免跪地）"
+        : "室內／有牆壁版";
+
+      document.getElementById("warmupList").innerHTML = (rec.plan.warmup || []).map(function(item) {
         const setArr = getSetArray(rec, item);
         const allDone = setArr.every(Boolean);
         return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
@@ -1267,21 +1881,24 @@ function doGet(e) {
             '</div>' +
           '</div>' +
           renderSetBubblesHtml("warmup", item, setArr) +
-          '<div id="cue_' + item.id + '" class="cue-box hidden">' + item.cue + '</div>' +
+          renderCueHtml(item) +
         '</div>';
       }).join("");
 
-      document.getElementById("mainList").innerHTML = rec.plan.main.map(function(item) {
+      document.getElementById("mainList").innerHTML = (rec.plan.main || []).map(function(item) {
         const setArr = getSetArray(rec, item);
         const allDone = setArr.every(Boolean);
         const wLabel = item.bodyweight ? "徒手" : (item.weight + " kg");
         const baseText = state.baselines[item.code] || "尚無基準";
+        const setsDesc = item.unilateralLeftExtra ? "左 4 組 / 右 3 組" : (item.sets + " 組");
+        const totalSetsDisplay = getTotalSetsForItem(item);
+
         return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
           '<div class="item-top">' +
             '<button class="check-circle ' + (allDone ? "checked" : "") + '" onclick="toggleAllSetsOfItem(\'main\',\'' + item.id + '\',' + (item.restSec || 90) + ')" title="一鍵全組完成">' + (allDone ? "✓" : "") + '</button>' +
             '<div style="flex:1;">' +
               '<div class="item-name"><span class="code-tag">' + item.code + '</span>' + item.name + '</div>' +
-              '<div class="item-meta">設定：' + item.sets + ' 組 × ' + item.reps + ' 下｜' + wLabel + '（休 ' + (item.restSec || 90) + 's）</div>' +
+              '<div class="item-meta">設定：' + setsDesc + ' × ' + item.reps + ' 下｜' + wLabel + '（休 ' + (item.restSec || 90) + 's）</div>' +
             '</div>' +
             '<div style="display:flex;gap:5px;">' +
               (item.sec ? '<button class="mini-btn timer-btn" onclick="startItemCountdown(this,' + item.sec + ',\'' + item.code + '\')">⏱️ ' + item.sec + 's</button>' : '') +
@@ -1290,17 +1907,17 @@ function doGet(e) {
           '</div>' +
           renderSetBubblesHtml("main", item, setArr) +
           '<div class="steppers">' +
-            '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'sets\',-1)">-</button><span class="stepper-val">' + item.sets + ' 組</span><button onclick="stepMain(\'' + item.id + '\',\'sets\',1)">+</button></div>' +
+            '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'sets\',-1)">-</button><span class="stepper-val">' + totalSetsDisplay + ' 組</span><button onclick="stepMain(\'' + item.id + '\',\'sets\',1)">+</button></div>' +
             '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'reps\',-1)">-</button><span class="stepper-val">' + item.reps + ' 下</span><button onclick="stepMain(\'' + item.id + '\',\'reps\',1)">+</button></div>' +
             '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'weight\',-2.5)">-</button><span class="stepper-val">' + wLabel + '</span><button onclick="stepMain(\'' + item.id + '\',\'weight\',2.5)">+</button></div>' +
             '<button class="mini-btn" onclick="toggleBodyweight(\'' + item.id + '\')">' + (item.bodyweight ? "改負重" : "徒手") + '</button>' +
             '<span class="last-badge">基準：' + baseText + '</span>' +
           '</div>' +
-          '<div id="cue_' + item.id + '" class="cue-box hidden">' + item.cue + '</div>' +
+          renderCueHtml(item) +
         '</div>';
       }).join("");
 
-      document.getElementById("cooldownList").innerHTML = rec.plan.cooldown.map(function(item) {
+      document.getElementById("cooldownList").innerHTML = (rec.plan.cooldown || []).map(function(item) {
         const setArr = getSetArray(rec, item);
         const allDone = setArr.every(Boolean);
         return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
@@ -1313,7 +1930,7 @@ function doGet(e) {
             '</div>' +
           '</div>' +
           renderSetBubblesHtml("cooldown", item, setArr) +
-          '<div id="cue_' + item.id + '" class="cue-box hidden">' + item.cue + '</div>' +
+          renderCueHtml(item) +
         '</div>';
       }).join("");
     }
@@ -1332,7 +1949,11 @@ function doGet(e) {
         const item = rec.plan.main.find(function(x) { return x.code.toUpperCase() === code; });
         if (!item) return;
         const sr = chunk.match(/(\d+)\s*[\*x×]\s*(\d+)/);
-        if (sr) { item.sets = parseInt(sr[1], 10); item.reps = parseInt(sr[2], 10); }
+        if (sr) {
+          item.unilateralLeftExtra = false;
+          item.sets = parseInt(sr[1], 10);
+          item.reps = parseInt(sr[2], 10);
+        }
         if (chunk.indexOf("徒手") !== -1) {
           item.bodyweight = true;
         } else {
@@ -1340,7 +1961,8 @@ function doGet(e) {
           const wm = tail.match(/(\d+(?:\.\d+)?)\s*(?:kg)?/i);
           if (wm) { item.bodyweight = false; item.weight = parseFloat(wm[1]); }
         }
-        rec.setLogs[item.id] = Array(Math.max(1, item.sets)).fill(true);
+        const total = getTotalSetsForItem(item);
+        rec.setLogs[item.id] = Array(total).fill(true);
         rec.checks[item.id] = true;
         applied++;
       });
@@ -1608,7 +2230,6 @@ function doGet(e) {
         state.xp += 15;
         saveState();
 
-        // 若餐點名稱或描述包含乳清或肌酸，同步彈出 500ml 補水詢問
         checkAndAsk500WaterForFood(foodObj.name);
 
         const isFit = parsed.fitForGoal !== undefined
@@ -1723,10 +2344,28 @@ function doGet(e) {
       renderNutrition();
     }
 
-    function addWater(ml) { getCurrentRecord().water += ml; saveState(); renderNutrition(); }
+    function addWater(ml) {
+      const rec = getCurrentRecord();
+      rec.water = Math.max(0, (rec.water || 0) + ml);
+      saveState();
+      renderNutrition();
+    }
+
+    function addCustomWater() {
+      const input = document.getElementById("customWaterInput");
+      const val = parseInt(input.value, 10);
+      if (isNaN(val) || val === 0) {
+        showToast("請輸入要加入的喝水毫升數（ml）");
+        input.focus();
+        return;
+      }
+      addWater(val);
+      input.value = "";
+      showToast((val > 0 ? "已加入 " : "已調整 ") + val + " ml 飲水！💧");
+    }
+
     function resetWater() { getCurrentRecord().water = 0; saveState(); renderNutrition(); }
 
-    /* ===== 補肌酸／乳清時詢問是否加 500ml 喝水量 ===== */
     function triggerWaterAsk(customMsg) {
       const box = document.getElementById("waterAskBox");
       const txt = document.getElementById("waterAskText");
@@ -1781,8 +2420,9 @@ function doGet(e) {
       const remPro  = Math.round(meta.pro - tot.pro);
       const remCarb = Math.round(meta.carb - tot.carb);
       const remFat  = Math.round(meta.fat - tot.fat);
+      const isRestLowCarb = (rec.dayKey === "sat" || rec.dayKey === "sun");
 
-      document.getElementById("cycleTypeTag").textContent = rec.dayKey === "sat" ? "週六低碳休息日" : "訓練／打球日";
+      document.getElementById("cycleTypeTag").textContent = isRestLowCarb ? "週末低碳休息日（1,900 kcal）" : "訓練／打球日（2,400 kcal）";
       document.getElementById("nutritionTargetTitle").textContent = state.selectedDate + " 營養額度（目標 " + meta.kcal + " kcal / " + meta.pro + "g 蛋）";
 
       const cards = [
@@ -1811,8 +2451,9 @@ function doGet(e) {
         adviceBox.innerHTML = "<div><strong>蛋白質達標：</strong>已守住肌肉合成需求，剩餘 <b>" + remKcal + " kcal</b> 額度可彈性安排。</div>";
       }
 
+      const waterGoal = meta.waterTarget || 3000;
       document.getElementById("creatineCheck").checked = !!rec.creatine;
-      document.getElementById("waterLabel").textContent = "飲水：" + (rec.water || 0) + " / 3000 ml";
+      document.getElementById("waterLabel").textContent = "飲水：" + (rec.water || 0) + " / " + waterGoal + " ml";
 
       document.getElementById("mealsList").innerHTML = rec.meals.length
         ? rec.meals.map(function(m) {
@@ -1954,8 +2595,9 @@ function doGet(e) {
 
     function saveAndSyncAll() {
       const rec = getCurrentRecord();
-      rec.plan.main.forEach(function(item) {
-        state.baselines[item.code] = item.sets + "×" + item.reps + " @ " + (item.bodyweight ? "徒手" : (item.weight + "kg"));
+      (rec.plan.main || []).forEach(function(item) {
+        const setsStr = item.unilateralLeftExtra ? "左4/右3" : String(item.sets);
+        state.baselines[item.code] = setsStr + "×" + item.reps + " @ " + (item.bodyweight ? "徒手" : (item.weight + "kg"));
       });
       state.xp += 20;
       saveState();
@@ -1976,23 +2618,31 @@ function doGet(e) {
         };
       }, { kcal: 0, pro: 0, carb: 0, fat: 0 });
 
-      const mainLines = rec.plan.main.map(function(m) {
+      const isBallOnly = !!rec.plan.isBallDayOnlyCool || (rec.dayKey === "mon" || rec.dayKey === "thu");
+      const targetList = isBallOnly ? (rec.plan.cooldown || []) : (rec.plan.main || []);
+      const sectionHeader = isBallOnly ? "■ 練球後收操（5–8 分鐘）" : "■ 主課表逐組紀錄";
+
+      const actionLines = targetList.map(function(m) {
         const setArr = getSetArray(rec, m);
         const doneCount = setArr.filter(Boolean).length;
         const statusMark = doneCount === setArr.length ? "[✓]" : ("[" + doneCount + "/" + setArr.length + "]");
+        if (isBallOnly) {
+          return statusMark + " " + m.name + "（" + doneCount + "/" + setArr.length + " 組）";
+        }
         return statusMark + " " + m.code + " " + m.name + "：" + doneCount + "/" + setArr.length + " 組 × " + m.reps + " 下 @ " + (m.bodyweight ? "徒手" : (m.weight + "kg"));
       });
 
+      const waterGoal = meta.waterTarget || 3000;
       const lines = [
         "【" + state.selectedDate + "｜" + meta.title + "】",
         "睡眠狀態：" + (state.poorSleep ? "昨晚沒睡好（保護模式）" : "正常") + "｜體重 " + state.bodyWeight + "kg / 體脂 " + state.bodyFat + "%",
         "",
-        "■ 主課表逐組紀錄"
-      ].concat(mainLines).concat([
+        sectionHeader
+      ].concat(actionLines).concat([
         "",
         "■ 今日營養與補給",
         "熱量：" + Math.round(tot.kcal) + " / " + meta.kcal + " kcal｜蛋白：" + Math.round(tot.pro) + " / " + meta.pro + "g｜碳水：" + Math.round(tot.carb) + " / " + meta.carb + "g｜脂肪：" + Math.round(tot.fat) + " / " + meta.fat + "g",
-        "飲水：" + (rec.water || 0) + " / 3000 ml｜肌酸 5g：" + (rec.creatine ? "已補" : "未補")
+        "飲水：" + (rec.water || 0) + " / " + waterGoal + " ml｜肌酸 5g：" + (rec.creatine ? "已補" : "未補")
       ]);
 
       copyTextSafe(lines.join("\n"), "已複製今日結算！");
