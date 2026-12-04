@@ -247,6 +247,24 @@
     }
     .stepper-val { padding: 0 7px; font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
 
+    .weight-inline-input {
+      width: 46px !important;
+      padding: 0 2px !important;
+      border: none !important;
+      border-bottom: 1px dashed var(--accent) !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      color: var(--text) !important;
+      text-align: center;
+      font-size: 0.8rem !important;
+      font-weight: 900;
+    }
+    .weight-inline-input:focus {
+      outline: none;
+      border-bottom-style: solid !important;
+      color: var(--accent) !important;
+    }
+
     .last-badge {
       font-size: 0.72rem; color: var(--accent); background: var(--accent-soft);
       border: 1px solid rgba(250, 204, 21, 0.3); border-radius: 7px;
@@ -435,7 +453,7 @@
       </button>
       <button id="tab-progress" class="tab-btn" onclick="switchTab('progress')">
         <span>📈 體態進度</span>
-        <span class="tab-sub">12%腹肌・歷史回顧</span>
+        <span class="tab-sub">7日均重・週報</span>
       </button>
       <button id="tab-settings" class="tab-btn" onclick="switchTab('settings')">
         <span>☁️ 雲端設定</span>
@@ -491,7 +509,7 @@
       <div id="mainStageBox" class="stage-box main">
         <div class="stage-head">
           <span id="mainStageTitle" class="card-title">🏋️ 階段二：重訓／專項主課表</span>
-          <span class="stage-badge">點「要領」看完整動作細節</span>
+          <span class="stage-badge">點重量數字可直接輸入｜超級組自動轉場計時</span>
         </div>
         <div id="mainList"></div>
       </div>
@@ -636,9 +654,28 @@
             <input id="curBfInput" type="number" step="0.1" value="16.8" />
           </div>
         </div>
-        <button class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="updateBodyMetrics()">更新體重與體脂率</button>
+        <button class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="updateBodyMetrics()">更新體重與體脂率（寫入趨勢）</button>
         <div class="prog-track"><div id="bfProgFill" class="prog-fill" style="width:0%;"></div></div>
         <div id="bfProgText" class="item-meta" style="margin-top:6px;"></div>
+      </div>
+
+      <!-- 7 日移動平均體重趨勢卡 -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📉 7 日移動平均體重線</h3>
+          <span id="avg7dBadge" class="stage-badge">計算中...</span>
+        </div>
+        <div id="weightChartBox" style="width:100%;overflow-x:auto;padding:2px 0;"></div>
+        <div id="weightLogList" style="margin-top:8px;"></div>
+      </div>
+
+      <!-- 每週自動週報結算卡 -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📊 近 7 日訓練與飲食週報結算</h3>
+          <button type="button" class="mini-btn" onclick="copyWeeklyReport()">📋 一鍵複製週報</button>
+        </div>
+        <div id="weeklyReportGrid" class="metrics-grid" style="margin-bottom:0;"></div>
       </div>
 
       <div class="card">
@@ -711,7 +748,7 @@ function doGet(e) {
   <!-- Floating Rest Timer -->
   <div id="floatingRest" class="floating-rest">
     <div>
-      <div style="font-size:0.72rem;color:var(--text-muted);font-weight:700;">組間休息倒數（Wake Lock 防休眠）</div>
+      <div id="restBannerLabel" style="font-size:0.74rem;color:var(--accent);font-weight:800;">組間休息倒數（Wake Lock 防休眠）</div>
       <div id="restCountdownText" style="font-size:1.15rem;font-weight:900;color:var(--accent);">01:30</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -730,7 +767,7 @@ function doGet(e) {
   </div>
 
   <script>
-    const STORAGE_KEY = "strong_journal_complete_v17";
+    const STORAGE_KEY = "strong_journal_complete_v18";
 
     const DAY_META = {
       mon: { label: "週一", title: "週一｜打球日（只留練後收操 5–8 分鐘）", note: "白天恢復為主，賽前自行做好腳踝與髖關節動態熱身；打完球花 5–8 分鐘完成下方收操。", type: "ball", kcal: 2400, pro: 150, carb: 250, fat: 65, waterTarget: 3200 },
@@ -1480,6 +1517,7 @@ function doGet(e) {
         xp: 361,
         bodyWeight: 69.4,
         bodyFat: 16.8,
+        weightLogs: [{ date: today, weight: 69.4 }],
         apiKey: "",
         gasUrl: "",
         quickFoods: JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS)),
@@ -1555,12 +1593,16 @@ function doGet(e) {
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("strong_journal_complete_v17") ||
           localStorage.getItem("strong_journal_complete_v16") ||
           localStorage.getItem("strong_journal_complete_v15");
         if (!raw) return createDefaultState();
         const parsed = Object.assign(createDefaultState(), JSON.parse(raw));
         if (!Array.isArray(parsed.quickFoods) || !parsed.quickFoods.length) {
           parsed.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
+        }
+        if (!Array.isArray(parsed.weightLogs) || !parsed.weightLogs.length) {
+          parsed.weightLogs = [{ date: parsed.selectedDate || getTodayISO(), weight: parsed.bodyWeight || 69.4 }];
         }
         Object.keys(parsed.recordsByDate || {}).forEach(function(dt) {
           ensureDateRecord(parsed, dt);
@@ -1585,7 +1627,7 @@ function doGet(e) {
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2500);
+      window.__toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2600);
     }
 
     let wakeLockSentinel = null;
@@ -1711,6 +1753,17 @@ function doGet(e) {
       return rec.setLogs[item.id];
     }
 
+    /* ===== 超級組（Superset）連續引導計時與單組勾選 ===== */
+    function getSupersetPartner(rec, item) {
+      const codeStr = String(item.code || "").trim();
+      const m = codeStr.match(/^([A-Z]\d+)a$/i);
+      if (!m) return null;
+      const partnerCode = (m[1] + "b").toUpperCase();
+      return (rec.plan.main || []).find(function(x) {
+        return String(x.code || "").trim().toUpperCase() === partnerCode;
+      }) || null;
+    }
+
     function toggleSingleSet(stageKey, itemId, setIdx, restSec) {
       const rec = getCurrentRecord();
       const item = (rec.plan[stageKey] || []).find(function(x) { return x.id === itemId; });
@@ -1725,12 +1778,31 @@ function doGet(e) {
       if (nextVal) {
         state.xp += 5;
         playBeep(880, 0.08);
-        if (stageKey === "main" && restSec) openRestTimer(restSec);
         const label = (item.setLabels && item.setLabels[setIdx]) ? item.setLabels[setIdx] : ("第 " + (setIdx + 1) + " 組");
-        if (doneCount === arr.length) {
-          showToast((item.code ? item.code + " " : "") + "全部 " + arr.length + " 組已完成！");
+
+        if (stageKey === "main") {
+          const partnerItem = getSupersetPartner(rec, item);
+          if (partnerItem) {
+            const transitionSec = item.restSec || 20;
+            openRestTimer(transitionSec, "⚡ 超級組轉換！準備接續【" + partnerItem.code + " " + partnerItem.name + "】");
+            showToast("已完成 " + item.code + " " + label + "，20 秒後直接接 " + partnerItem.code + "！");
+          } else {
+            const isSupersetSecond = /b$/i.test(String(item.code || "").trim());
+            const finalRest = isSupersetSecond ? (restSec || 75) : (restSec || 90);
+            const bannerMsg = isSupersetSecond
+              ? ("🔥 超級組整輪完成！組間大休息（" + finalRest + "s）")
+              : null;
+            openRestTimer(finalRest, bannerMsg);
+            if (doneCount === arr.length) {
+              showToast((item.code ? item.code + " " : "") + "全部 " + arr.length + " 組已完成！");
+            } else {
+              showToast((item.code ? item.code + " " : "") + "已完成 " + label + "（" + doneCount + "/" + arr.length + "）");
+            }
+          }
+        } else if (doneCount === arr.length) {
+          showToast("全部 " + arr.length + " 組已完成！");
         } else {
-          showToast((item.code ? item.code + " " : "") + "已完成 " + label + "（" + doneCount + "/" + arr.length + "）");
+          showToast("已完成 " + label + "（" + doneCount + "/" + arr.length + "）");
         }
       }
       saveState();
@@ -1748,12 +1820,20 @@ function doGet(e) {
       rec.checks[itemId] = targetState;
       if (targetState) {
         state.xp += 15;
-        if (stageKey === "main" && restSec) openRestTimer(restSec);
+        if (stageKey === "main") {
+          const partnerItem = getSupersetPartner(rec, item);
+          if (partnerItem) {
+            openRestTimer(item.restSec || 20, "⚡ 超級組轉換！準備接續【" + partnerItem.code + " " + partnerItem.name + "】");
+          } else if (restSec) {
+            openRestTimer(restSec);
+          }
+        }
       }
       saveState();
       renderWorkout();
     }
 
+    /* ===== 自訂重量直接輸入 & 微調 ===== */
     function stepMain(itemId, field, delta) {
       const rec = getCurrentRecord();
       const item = rec.plan.main.find(function(x) { return x.id === itemId; });
@@ -1763,17 +1843,33 @@ function doGet(e) {
           item.unilateralLeftExtra = false;
           item.sets = 4;
         }
-        item.sets = Math.max(1, Math.min(10, item.sets + delta));
+        item.sets = Math.max(1, Math.min(12, item.sets + delta));
         getSetArray(rec, item);
         rec.checks[item.id] = rec.setLogs[item.id].every(Boolean);
       }
-      if (field === "reps") item.reps = Math.max(1, Math.min(50, item.reps + delta));
+      if (field === "reps") item.reps = Math.max(1, Math.min(100, item.reps + delta));
       if (field === "weight") {
         item.bodyweight = false;
-        item.weight = Math.max(0, Number((item.weight + delta).toFixed(1)));
+        item.weight = Math.max(0, Number((item.weight + delta).toFixed(2)));
       }
       saveState();
       renderWorkout();
+    }
+
+    function setCustomWeight(itemId, rawVal) {
+      const rec = getCurrentRecord();
+      const item = rec.plan.main.find(function(x) { return x.id === itemId; });
+      if (!item) return;
+      const parsed = parseFloat(rawVal);
+      if (isNaN(parsed) || parsed < 0) {
+        renderWorkout();
+        return;
+      }
+      item.bodyweight = (parsed === 0);
+      item.weight = Number(parsed.toFixed(2));
+      saveState();
+      renderWorkout();
+      showToast(item.bodyweight ? "已設為徒手訓練" : ("重量已更新為 " + item.weight + " kg"));
     }
 
     function toggleBodyweight(itemId) {
@@ -1892,6 +1988,7 @@ function doGet(e) {
         const baseText = state.baselines[item.code] || "尚無基準";
         const setsDesc = item.unilateralLeftExtra ? "左 4 組 / 右 3 組" : (item.sets + " 組");
         const totalSetsDisplay = getTotalSetsForItem(item);
+        const displayWeightNum = item.bodyweight ? 0 : item.weight;
 
         return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
           '<div class="item-top">' +
@@ -1909,7 +2006,15 @@ function doGet(e) {
           '<div class="steppers">' +
             '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'sets\',-1)">-</button><span class="stepper-val">' + totalSetsDisplay + ' 組</span><button onclick="stepMain(\'' + item.id + '\',\'sets\',1)">+</button></div>' +
             '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'reps\',-1)">-</button><span class="stepper-val">' + item.reps + ' 下</span><button onclick="stepMain(\'' + item.id + '\',\'reps\',1)">+</button></div>' +
-            '<div class="stepper-group"><button onclick="stepMain(\'' + item.id + '\',\'weight\',-2.5)">-</button><span class="stepper-val">' + wLabel + '</span><button onclick="stepMain(\'' + item.id + '\',\'weight\',2.5)">+</button></div>' +
+            '<div class="stepper-group">' +
+              '<button onclick="stepMain(\'' + item.id + '\',\'weight\',-2.5)">-</button>' +
+              '<span class="stepper-val" style="display:inline-flex;align-items:center;gap:2px;">' +
+                '<input class="weight-inline-input" type="number" inputmode="decimal" step="0.5" min="0" value="' + displayWeightNum + '" ' +
+                'onchange="setCustomWeight(\'' + item.id + '\', this.value)" onclick="this.select()" title="點擊直接輸入任意重量" />' +
+                '<span>kg</span>' +
+              '</span>' +
+              '<button onclick="stepMain(\'' + item.id + '\',\'weight\',2.5)">+</button>' +
+            '</div>' +
             '<button class="mini-btn" onclick="toggleBodyweight(\'' + item.id + '\')">' + (item.bodyweight ? "改負重" : "徒手") + '</button>' +
             '<span class="last-badge">基準：' + baseText + '</span>' +
           '</div>' +
@@ -1974,10 +2079,14 @@ function doGet(e) {
     let restInterval = null;
     let restRemain = 0;
 
-    function openRestTimer(seconds) {
+    function openRestTimer(seconds, customBannerMsg) {
       requestWakeLock();
       restRemain = seconds;
       document.getElementById("floatingRest").classList.add("show");
+      const labelEl = document.getElementById("restBannerLabel");
+      if (labelEl) {
+        labelEl.textContent = customBannerMsg || "組間休息倒數（Wake Lock 防休眠）";
+      }
       updateRestLabel();
       if (restInterval) clearInterval(restInterval);
       restInterval = setInterval(function() {
@@ -1988,7 +2097,7 @@ function doGet(e) {
           clearInterval(restInterval);
           restInterval = null;
           playBeep(987, 0.25);
-          showToast("組間休息結束！準備下一組");
+          showToast(customBannerMsg ? "超級組轉換時間到！立即開始下一個動作" : "組間休息結束！準備下一組");
           setTimeout(function() { document.getElementById("floatingRest").classList.remove("show"); }, 1000);
         }
       }, 1000);
@@ -2465,12 +2574,150 @@ function doGet(e) {
         : '<div class="item-meta">尚無餐點紀錄，可使用上方 AI 分析或零額度快選。</div>';
     }
 
+    /* ===== 體態進度、7 日移動平均體重與每週週報統計 ===== */
     function updateBodyMetrics() {
-      state.bodyWeight = parseFloat(document.getElementById("curWeightInput").value) || 69.4;
-      state.bodyFat = parseFloat(document.getElementById("curBfInput").value) || 16.8;
+      const w = parseFloat(document.getElementById("curWeightInput").value);
+      const bf = parseFloat(document.getElementById("curBfInput").value);
+      if (!isNaN(w) && w > 0) {
+        state.bodyWeight = Number(w.toFixed(1));
+        if (!Array.isArray(state.weightLogs)) state.weightLogs = [];
+        const targetDate = state.selectedDate || getTodayISO();
+        const idx = state.weightLogs.findIndex(function(x) { return x.date === targetDate; });
+        if (idx !== -1) state.weightLogs[idx].weight = state.bodyWeight;
+        else state.weightLogs.push({ date: targetDate, weight: state.bodyWeight });
+        state.weightLogs.sort(function(a, b) { return a.date.localeCompare(b.date); });
+      }
+      if (!isNaN(bf) && bf > 0) {
+        state.bodyFat = Number(bf.toFixed(1));
+      }
       saveState();
       renderProgress();
-      showToast("已更新最新體重與體脂率");
+      showToast("已更新最新體重與體脂率並寫入 7 日均線");
+    }
+
+    function computeWeeklyStats() {
+      const allDates = Object.keys(state.recordsByDate || {}).sort();
+      const last7Dates = allDates.slice(-7);
+      let liftDays = 0, ballDays = 0, totalSetsDone = 0, totalSetsPlan = 0;
+      let kcalSum = 0, proSum = 0, waterSum = 0, dietLoggedDays = 0, proHitDays = 0;
+
+      last7Dates.forEach(function(dt) {
+        const r = state.recordsByDate[dt];
+        if (!r) return;
+        const meta = DAY_META[r.dayKey] || DAY_META.thu;
+        let daySetsDone = 0;
+        ["warmup", "main", "cooldown"].forEach(function(stKey) {
+          (r.plan[stKey] || []).forEach(function(it) {
+            const arr = getSetArray(r, it);
+            totalSetsPlan += arr.length;
+            const d = arr.filter(Boolean).length;
+            totalSetsDone += d;
+            daySetsDone += d;
+          });
+        });
+        if (daySetsDone > 0) {
+          if (r.dayKey === "mon" || r.dayKey === "thu") ballDays++;
+          else if (r.dayKey === "tue" || r.dayKey === "wed" || r.dayKey === "fri") liftDays++;
+        }
+        const dayKcal = (r.meals || []).reduce(function(s, m) { return s + (m.kcal || 0); }, 0);
+        const dayPro  = (r.meals || []).reduce(function(s, m) { return s + (m.pro || 0); }, 0);
+        if (dayKcal > 0 || (r.meals && r.meals.length > 0)) {
+          kcalSum += dayKcal;
+          proSum += dayPro;
+          dietLoggedDays++;
+          if (dayPro >= (meta.pro || 150) * 0.95) proHitDays++;
+        }
+        waterSum += (r.water || 0);
+      });
+
+      return {
+        daysCount: last7Dates.length,
+        liftDays: liftDays,
+        ballDays: ballDays,
+        totalSetsDone: totalSetsDone,
+        totalSetsPlan: totalSetsPlan,
+        avgKcal: dietLoggedDays ? Math.round(kcalSum / dietLoggedDays) : 0,
+        avgPro: dietLoggedDays ? Math.round(proSum / dietLoggedDays) : 0,
+        proHitDays: proHitDays,
+        dietLoggedDays: dietLoggedDays,
+        avgWater: last7Dates.length ? Math.round(waterSum / last7Dates.length) : 0
+      };
+    }
+
+    function renderWeightTrendAndWeeklyReport() {
+      const logs = (Array.isArray(state.weightLogs) && state.weightLogs.length)
+        ? state.weightLogs.slice(-14)
+        : [{ date: state.selectedDate || getTodayISO(), weight: state.bodyWeight || 69.4 }];
+
+      const withMa = logs.map(function(entry, idx) {
+        const startIdx = Math.max(0, idx - 6);
+        const slice = logs.slice(startIdx, idx + 1);
+        const avg = slice.reduce(function(s, x) { return s + x.weight; }, 0) / slice.length;
+        return { date: entry.date, weight: entry.weight, ma7: Number(avg.toFixed(2)) };
+      });
+
+      const latestMa = withMa[withMa.length - 1].ma7;
+      const badgeEl = document.getElementById("avg7dBadge");
+      if (badgeEl) badgeEl.textContent = "最新 7 日均重：" + latestMa + " kg";
+
+      const chartBox = document.getElementById("weightChartBox");
+      if (chartBox && withMa.length >= 2) {
+        const w = 320, h = 110, pad = 18;
+        const allVals = withMa.reduce(function(arr, x) { arr.push(x.weight, x.ma7); return arr; }, []);
+        const minV = Math.min.apply(null, allVals) - 0.3;
+        const maxV = Math.max.apply(null, allVals) + 0.3;
+        const span = Math.max(0.5, maxV - minV);
+
+        function toX(i) { return pad + (i / (withMa.length - 1)) * (w - pad * 2); }
+        function toY(v) { return h - pad - ((v - minV) / span) * (h - pad * 2); }
+
+        const rawPts = withMa.map(function(d, i) { return toX(i).toFixed(1) + "," + toY(d.weight).toFixed(1); }).join(" ");
+        const maPts = withMa.map(function(d, i) { return toX(i).toFixed(1) + "," + toY(d.ma7).toFixed(1); }).join(" ");
+
+        chartBox.innerHTML =
+          '<svg width="100%" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+            '<polyline fill="none" stroke="rgba(161,161,170,0.6)" stroke-width="1.5" stroke-dasharray="3,3" points="' + rawPts + '"/>' +
+            '<polyline fill="none" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" points="' + maPts + '"/>' +
+          '</svg>' +
+          '<div class="item-meta" style="text-align:right;">虛線：單日體重｜綠實線：7 日移動平均線</div>';
+      } else if (chartBox) {
+        chartBox.innerHTML = '<div class="item-meta">累計 2 筆以上不同日期的體重紀錄後，將自動繪製 7 日移動平均折線圖。</div>';
+      }
+
+      const listEl = document.getElementById("weightLogList");
+      if (listEl) {
+        listEl.innerHTML = withMa.slice().reverse().slice(0, 5).map(function(d) {
+          return '<div class="meal-item"><span><b>' + d.date + '</b>｜單日 ' + d.weight + ' kg</span><span class="last-badge">7日均：' + d.ma7 + ' kg</span></div>';
+        }).join("");
+      }
+
+      const st = computeWeeklyStats();
+      const gridEl = document.getElementById("weeklyReportGrid");
+      if (gridEl) {
+        gridEl.innerHTML =
+          '<div class="ring-card"><div><div class="ring-label">重訓 / 打球頻率</div><div class="ring-rem">' + st.liftDays + ' 練 / ' + st.ballDays + ' 球</div><div class="ring-sub">完成 ' + st.totalSetsDone + '/' + st.totalSetsPlan + ' 組</div></div></div>' +
+          '<div class="ring-card"><div><div class="ring-label">日均熱量攝取</div><div class="ring-rem">' + st.avgKcal + ' kcal</div><div class="ring-sub">已記錄 ' + st.dietLoggedDays + ' 天</div></div></div>' +
+          '<div class="ring-card"><div><div class="ring-label">日均蛋白質</div><div class="ring-rem">' + st.avgPro + ' g</div><div class="ring-sub">達標 ' + st.proHitDays + ' 天</div></div></div>' +
+          '<div class="ring-card"><div><div class="ring-label">日均飲水量</div><div class="ring-rem">' + st.avgWater + ' ml</div><div class="ring-sub">近 ' + st.daysCount + ' 日平均</div></div></div>';
+      }
+    }
+
+    function copyWeeklyReport() {
+      const st = computeWeeklyStats();
+      const logs = Array.isArray(state.weightLogs) && state.weightLogs.length ? state.weightLogs.slice(-7) : [];
+      const avgW = logs.length
+        ? (logs.reduce(function(s, x) { return s + x.weight; }, 0) / logs.length).toFixed(2)
+        : state.bodyWeight;
+
+      const text = [
+        "【變強全能日誌｜近 7 日訓練與飲食週報】",
+        "⚖️ 7 日移動平均體重：" + avgW + " kg（目前體脂：" + state.bodyFat + "% → 目標 12.0%）",
+        "🏋️ 本週訓練：重訓 " + st.liftDays + " 天、打球 " + st.ballDays + " 天（完成 " + st.totalSetsDone + "/" + st.totalSetsPlan + " 組）",
+        "🥗 日均攝取：" + st.avgKcal + " kcal｜日均蛋白質：" + st.avgPro + " g（達標 " + st.proHitDays + " 天）",
+        "💧 日均飲水：" + st.avgWater + " ml"
+      ].join("\n");
+
+      copyTextSafe(text, "已複製本週週報結算！");
     }
 
     function renderProgress() {
@@ -2482,6 +2729,8 @@ function doGet(e) {
       const pct = Math.max(0, Math.min(100, Math.round(((startBf - state.bodyFat) / (startBf - targetBf)) * 100)));
       document.getElementById("bfProgFill").style.width = pct + "%";
       document.getElementById("bfProgText").textContent = "目前體重 " + state.bodyWeight + " kg｜體脂 " + state.bodyFat + "%（距離 12.0% 腹肌目標已完成 " + pct + "%）";
+
+      renderWeightTrendAndWeeklyReport();
 
       const dates = Object.keys(state.recordsByDate).sort().reverse();
       document.getElementById("historyDatesList").innerHTML = dates.map(function(dt) {
@@ -2555,6 +2804,9 @@ function doGet(e) {
           if (!Array.isArray(state.quickFoods) || !state.quickFoods.length) {
             state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
           }
+          if (!Array.isArray(state.weightLogs) || !state.weightLogs.length) {
+            state.weightLogs = [{ date: state.selectedDate || getTodayISO(), weight: state.bodyWeight || 69.4 }];
+          }
           Object.keys(state.recordsByDate || {}).forEach(function(dt) { ensureDateRecord(state, dt); });
           saveState();
           renderAll();
@@ -2583,6 +2835,9 @@ function doGet(e) {
         state = Object.assign(createDefaultState(), parsed);
         if (!Array.isArray(state.quickFoods) || !state.quickFoods.length) {
           state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
+        }
+        if (!Array.isArray(state.weightLogs) || !state.weightLogs.length) {
+          state.weightLogs = [{ date: state.selectedDate || getTodayISO(), weight: state.bodyWeight || 69.4 }];
         }
         Object.keys(state.recordsByDate || {}).forEach(function(dt) { ensureDateRecord(state, dt); });
         saveState();
