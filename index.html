@@ -431,7 +431,7 @@
             <option value="rest">完全休息日｜低碳 1,900 kcal</option>
           </select>
         </div>
-        <span id="syncStatusBadge" class="sync-badge">寒假彈性 PLYO 版已載入</span>
+        <span id="syncStatusBadge" class="sync-badge">常亮・背景計時通知版</span>
       </div>
     </header>
 
@@ -516,7 +516,7 @@
       <div id="cooldownStageBox" class="stage-box cool">
         <div class="stage-head">
           <span id="cooldownStageTitle" class="card-title">🧘 階段三：練後靜態收操</span>
-          <span class="stage-badge" id="cooldownModeTag">最後 3 秒提示音・螢幕防休眠</span>
+          <span class="stage-badge" id="cooldownModeTag">最後 3 秒提示音・螢幕常亮</span>
         </div>
         <div id="cooldownList"></div>
       </div>
@@ -745,7 +745,7 @@ function doGet(e) {
   <!-- Floating Rest Timer -->
   <div id="floatingRest" class="floating-rest">
     <div>
-      <div id="restBannerLabel" style="font-size:0.74rem;color:var(--accent);font-weight:800;">組間休息倒數（Wake Lock 防休眠）</div>
+      <div id="restBannerLabel" style="font-size:0.74rem;color:var(--accent);font-weight:800;">組間休息倒數（背景精準計時）</div>
       <div id="restCountdownText" style="font-size:1.15rem;font-weight:900;color:var(--accent);">01:30</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -1765,15 +1765,28 @@ function doGet(e) {
       window.__toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2600);
     }
 
+    /* ===== 全域螢幕常亮（只要打開程式就不暗屏） ===== */
     let wakeLockSentinel = null;
     async function requestWakeLock() {
+      if (!("wakeLock" in navigator)) return;
       try {
-        if ("wakeLock" in navigator && !wakeLockSentinel) {
-          wakeLockSentinel = await navigator.wakeLock.request("screen");
-          wakeLockSentinel.addEventListener("release", function() { wakeLockSentinel = null; });
-        }
+        if (wakeLockSentinel && !wakeLockSentinel.released) return;
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", function() { wakeLockSentinel = null; });
       } catch (e) {}
     }
+
+    function ensureNotificationPermission() {
+      if ("Notification" in window && Notification.permission === "default") {
+        try { Notification.requestPermission(); } catch (e) {}
+      }
+    }
+
+    window.addEventListener("load", requestWakeLock);
+    document.addEventListener("pointerdown", function() {
+      requestWakeLock();
+      ensureNotificationPermission();
+    }, { once: true });
 
     function playBeep(freq, durSec) {
       try {
@@ -1791,6 +1804,25 @@ function doGet(e) {
         osc.start();
         osc.stop(ctx.currentTime + durSec);
       } catch (e) {}
+    }
+
+    function triggerTimerDoneAlert(title, body) {
+      // 三連音提示
+      playBeep(880, 0.18);
+      setTimeout(function() { playBeep(880, 0.18); }, 220);
+      setTimeout(function() { playBeep(1174, 0.3); }, 440);
+      // 震動提醒（Android 支援）
+      if ("vibrate" in navigator) {
+        try { navigator.vibrate([250, 100, 250]); } catch (e) {}
+      }
+      // 網頁內 Toast
+      showToast(title);
+      // 系統通知
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body: body, requireInteraction: false });
+        } catch (e) {}
+      }
     }
 
     function onDateChange(newDate) {
@@ -1856,28 +1888,59 @@ function doGet(e) {
       if (tab === "progress") renderProgress();
     }
 
+    /* ===== 單項倒數計時器（壁鐘時間戳記防背景暫停） ===== */
     let activeItemTimer = null;
+    let activeItemEndTime = 0;
+    let activeItemBtn = null;
+    let activeItemOrigSec = 0;
+    let activeItemLabel = "";
+    let activeItemLastBeepSec = -1;
+
+    function tickItemTimer() {
+      if (!activeItemEndTime || !activeItemBtn) return;
+      const remainMs = activeItemEndTime - Date.now();
+      const rem = Math.max(0, Math.ceil(remainMs / 1000));
+      if (rem > 0 && rem <= 3 && rem !== activeItemLastBeepSec) {
+        activeItemLastBeepSec = rem;
+        playBeep(660, 0.1);
+      }
+      if (remainMs <= 0) {
+        const doneBtn = activeItemBtn;
+        const doneSec = activeItemOrigSec;
+        const doneLabel = activeItemLabel;
+        clearInterval(activeItemTimer);
+        activeItemTimer = null;
+        activeItemEndTime = 0;
+        activeItemBtn = null;
+        if (doneBtn) {
+          doneBtn.classList.remove("running");
+          doneBtn.textContent = "⏱️ " + doneSec + "s";
+        }
+        triggerTimerDoneAlert("⏱️ " + doneLabel + " 計時完成！", "繼續下一個動作或組間休息。");
+      } else {
+        activeItemBtn.textContent = rem + "s";
+      }
+    }
 
     function startItemCountdown(btnEl, seconds, labelName) {
       requestWakeLock();
-      if (activeItemTimer) { clearInterval(activeItemTimer); activeItemTimer = null; }
-      let rem = seconds;
-      btnEl.classList.add("running");
-      btnEl.textContent = rem + "s";
-      activeItemTimer = setInterval(function() {
-        rem--;
-        if (rem > 0 && rem <= 3) playBeep(660, 0.1);
-        if (rem <= 0) {
-          clearInterval(activeItemTimer);
-          activeItemTimer = null;
-          btnEl.classList.remove("running");
-          btnEl.textContent = "⏱️ " + seconds + "s";
-          playBeep(987, 0.25);
-          showToast(labelName + " 計時完成！");
-        } else {
-          btnEl.textContent = rem + "s";
+      ensureNotificationPermission();
+      if (activeItemTimer) {
+        clearInterval(activeItemTimer);
+        activeItemTimer = null;
+        if (activeItemBtn) {
+          activeItemBtn.classList.remove("running");
+          activeItemBtn.textContent = "⏱️ " + activeItemOrigSec + "s";
         }
-      }, 1000);
+      }
+      activeItemBtn = btnEl;
+      activeItemOrigSec = seconds;
+      activeItemLabel = labelName;
+      activeItemLastBeepSec = -1;
+      activeItemEndTime = Date.now() + seconds * 1000;
+      btnEl.classList.add("running");
+      tickItemTimer();
+      activeItemTimer = setInterval(tickItemTimer, 250);
     }
 
     function getSetArray(rec, item) {
@@ -2239,37 +2302,70 @@ function doGet(e) {
       showToast(applied ? ("已套用 " + applied + " 項代號並打滿所有組數") : "未辨識到符合當日課表的代號");
     }
 
+    /* ===== 組間休息計時器（背景壁鐘時間戳記＋聲音＋系統訊息提醒） ===== */
     let restInterval = null;
-    let restRemain = 0;
+    let restEndTime = 0;
+    let restCustomMsg = "";
+    let restNotified = false;
+    let restLastBeepSec = -1;
 
     function openRestTimer(seconds, customBannerMsg) {
       requestWakeLock();
-      restRemain = seconds;
+      ensureNotificationPermission();
+      restEndTime = Date.now() + seconds * 1000;
+      restCustomMsg = customBannerMsg || "";
+      restNotified = false;
+      restLastBeepSec = -1;
       document.getElementById("floatingRest").classList.add("show");
       const labelEl = document.getElementById("restBannerLabel");
-      if (labelEl) labelEl.textContent = customBannerMsg || "組間休息倒數（Wake Lock 防休眠）";
-      updateRestLabel();
+      if (labelEl) labelEl.textContent = customBannerMsg || "組間休息倒數（背景精準計時）";
+      tickRestTimer();
       if (restInterval) clearInterval(restInterval);
-      restInterval = setInterval(function() {
-        restRemain--;
-        updateRestLabel();
-        if (restRemain > 0 && restRemain <= 3) playBeep(660, 0.1);
-        if (restRemain <= 0) {
-          clearInterval(restInterval);
-          restInterval = null;
-          playBeep(987, 0.25);
-          showToast(customBannerMsg ? "超級組轉換時間到！立即開始下一個動作" : "組間休息結束！準備下一組");
-          setTimeout(function() { document.getElementById("floatingRest").classList.remove("show"); }, 1000);
-        }
-      }, 1000);
+      restInterval = setInterval(tickRestTimer, 250);
     }
 
-    function adjustRest(delta) { restRemain = Math.max(5, restRemain + delta); updateRestLabel(); }
-    function closeRestTimer() { if (restInterval) clearInterval(restInterval); restInterval = null; document.getElementById("floatingRest").classList.remove("show"); }
-    function updateRestLabel() {
+    function tickRestTimer() {
+      if (!restEndTime) return;
+      const remainMs = restEndTime - Date.now();
+      const remainSec = Math.max(0, Math.ceil(remainMs / 1000));
       document.getElementById("restCountdownText").textContent =
-        String(Math.floor(restRemain / 60)).padStart(2, "0") + ":" + String(restRemain % 60).padStart(2, "0");
+        String(Math.floor(remainSec / 60)).padStart(2, "0") + ":" + String(remainSec % 60).padStart(2, "0");
+
+      if (remainSec > 0 && remainSec <= 3 && remainSec !== restLastBeepSec) {
+        restLastBeepSec = remainSec;
+        playBeep(660, 0.1);
+      }
+
+      if (remainMs <= 0 && !restNotified) {
+        restNotified = true;
+        const alertTitle = restCustomMsg ? "⚡ 超級組轉換時間到！" : "🔔 組間休息結束！";
+        const alertBody = restCustomMsg ? "立即開始下一個動作，保持充血節奏！" : "準備進行下一組，保持專注！";
+        triggerTimerDoneAlert(alertTitle, alertBody);
+        setTimeout(closeRestTimer, 800);
+      }
     }
+
+    function adjustRest(delta) {
+      if (!restEndTime) return;
+      restEndTime = Math.max(Date.now() + 5000, restEndTime + delta * 1000);
+      tickRestTimer();
+    }
+
+    function closeRestTimer() {
+      if (restInterval) clearInterval(restInterval);
+      restInterval = null;
+      restEndTime = 0;
+      document.getElementById("floatingRest").classList.remove("show");
+    }
+
+    /* 切回前景時：重新申請螢幕常亮 ＋ 立刻校正所有倒數計時器 */
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "visible") {
+        requestWakeLock();
+        if (restEndTime > 0) tickRestTimer();
+        if (activeItemEndTime > 0) tickItemTimer();
+      }
+    });
 
     let selectedImageBase64 = null;
     let selectedImageMime = "image/jpeg";
@@ -2664,30 +2760,25 @@ function doGet(e) {
     }
 
     async function forceCheckUpdate() {
-  const btn = document.getElementById("forceUpdateBtn");
-  if (btn) btn.textContent = "⏳ 更新中...";
-  showToast("🔄 正在清除快取並抓取最新版本...");
-
-  // 1. 先將本機最新進度存檔（已對齊你目前的函式名稱 saveState）
-  try { saveState(); } catch (e) {}
-
-  // 2. 清除 Service Worker 與瀏覽器 Cache Storage
-  try {
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k)));
+      const btn = document.getElementById("forceUpdateBtn");
+      if (btn) btn.textContent = "⏳ 更新中...";
+      showToast("🔄 正在清除快取並抓取最新版本...");
+      try { saveState(); } catch (e) {}
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update()));
+        }
+      } catch (e) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", Date.now());
+      window.location.replace(url.toString());
     }
-    if ("serviceWorker" in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.update()));
-    }
-  } catch (e) {}
 
-  // 3. 加上時間戳記強制重新整理，繞過快取
-  const url = new URL(window.location.href);
-  url.searchParams.set("v", Date.now());
-  window.location.replace(url.toString());
-}
     function formatItemSideDetail(m, setArr) {
       if (!Array.isArray(m.setLabels) || m.setLabels.length !== setArr.length) return "";
       let lDone = 0, lTotal = 0, rDone = 0, rTotal = 0;
