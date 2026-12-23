@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0A0A0A" />
-  <title>變強全能日誌｜完整旗艦版</title>
+  <title>變強全能日誌｜常亮・背景計時通知・可改課表版</title>
   <style>
     :root {
       --bg: #0A0A0A;
@@ -85,6 +85,7 @@
     }
     .pill-btn.active-warn { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
     .pill-btn.active-accent { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .pill-btn.active-green { background: var(--green-soft); border-color: var(--green); color: var(--green); }
 
     .date-strip {
       margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--border);
@@ -135,6 +136,9 @@
 
     .form-grid-2 {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px;
+    }
+    .form-grid-3 {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px;
     }
     .form-row-btn {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
@@ -231,6 +235,7 @@
     .mini-btn.danger { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
     .mini-btn.timer-btn { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .mini-btn.timer-btn.running { background: var(--rose); border-color: var(--rose); color: #FFFFFF; }
+    .mini-btn.active-edit { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
     .steppers {
       margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
@@ -257,6 +262,11 @@
       margin-top: 7px; padding: 8px 10px; border-radius: 9px;
       background: var(--surface); border: 1px solid var(--border);
       font-size: 0.78rem; color: var(--text-muted);
+    }
+
+    .add-ex-box {
+      margin-top: 10px; padding: 12px; border-radius: 12px;
+      background: var(--surface-2); border: 1px dashed var(--accent);
     }
 
     .btn-primary {
@@ -298,9 +308,7 @@
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 999px; overflow: hidden;
     }
-    .food-chip-wrap.custom {
-      border-color: rgba(250, 204, 21, 0.45);
-    }
+    .food-chip-wrap.custom { border-color: rgba(250, 204, 21, 0.45); }
     .food-chip {
       background: transparent; border: none; color: var(--text);
       padding: 6px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
@@ -380,6 +388,8 @@
           <div class="app-sub">跳高・扣重・厚胸背粗手臂・體脂 16.8% → 12%｜6+1 碳水循環</div>
         </div>
         <div class="top-actions">
+          <button id="btnWakeLock" class="pill-btn" onclick="toggleManualWakeLock()">☀️ 螢幕常亮</button>
+          <button id="btnNotify" class="pill-btn" onclick="requestNotifyPermission()">🔔 開啟通知</button>
           <button id="btnOutdoor" class="pill-btn" onclick="toggleOutdoorMode()">🏟️ 室外場無滾筒</button>
           <button id="btnSleepPoor" class="pill-btn" onclick="togglePoorSleep()">😴 昨晚沒睡好</button>
           <button id="btnTheme" class="pill-btn" onclick="toggleThemeMode()">🌓 黑黃/淺色</button>
@@ -402,7 +412,7 @@
             <option value="sun">週日｜復燃練球</option>
           </select>
         </div>
-        <span id="syncStatusBadge" class="sync-badge">本機＋歷史基準已載入</span>
+        <span id="syncStatusBadge" class="sync-badge">常亮・背景計時通知版</span>
       </div>
     </header>
 
@@ -465,15 +475,37 @@
       <div class="stage-box main">
         <div class="stage-head">
           <span class="card-title">🏋️ 階段二：重訓／專項主課表</span>
-          <span class="stage-badge">做完一組點一顆圈・自動計時休息</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="stage-badge">背景倒數・通知提醒</span>
+            <button id="btnEditPlan" class="mini-btn" onclick="toggleEditPlanMode()">✏️ 編輯課表</button>
+          </div>
         </div>
         <div id="mainList"></div>
+
+        <!-- 新增主課表動作表單（僅編輯模式顯示） -->
+        <div id="addExerciseBox" class="add-ex-box hidden">
+          <div style="font-size:0.84rem;font-weight:800;color:var(--accent);margin-bottom:8px;">➕ 新增動作到今日主課表</div>
+          <div class="form-grid-2">
+            <input id="newExCode" type="text" placeholder="代號（如 D1）" />
+            <input id="newExName" type="text" placeholder="動作名稱（如 槓鈴划船）" />
+          </div>
+          <div class="form-grid-3">
+            <input id="newExSets" type="number" placeholder="組數" value="3" />
+            <input id="newExReps" type="number" placeholder="次數" value="10" />
+            <input id="newExWeight" type="number" step="0.5" placeholder="重量 kg（0=徒手）" value="20" />
+          </div>
+          <div class="form-row-btn" style="margin-bottom:8px;">
+            <input id="newExRest" type="number" placeholder="組間休息秒數" value="90" />
+            <button class="btn-primary" onclick="addNewMainExercise()">新增動作</button>
+          </div>
+          <input id="newExCue" type="text" placeholder="動作要領備註（選填）" />
+        </div>
       </div>
 
       <div class="stage-box cool">
         <div class="stage-head">
           <span class="card-title">🧘 階段三：練後靜態收操</span>
-          <span class="stage-badge">最後 3 秒提示音・螢幕防休眠</span>
+          <span class="stage-badge">最後 3 秒提示音・螢幕常亮</span>
         </div>
         <div id="cooldownList"></div>
       </div>
@@ -682,7 +714,7 @@ function doGet(e) {
   <!-- Floating Rest Timer -->
   <div id="floatingRest" class="floating-rest">
     <div>
-      <div style="font-size:0.72rem;color:var(--text-muted);font-weight:700;">組間休息倒數（Wake Lock 防休眠）</div>
+      <div style="font-size:0.72rem;color:var(--text-muted);font-weight:700;">組間休息倒數（支援背景同步與通知）</div>
       <div id="restCountdownText" style="font-size:1.15rem;font-weight:900;color:var(--accent);">01:30</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -723,6 +755,8 @@ function doGet(e) {
       { id: "def_7", name: "烤地瓜（中150g）", kcal: 195, pro: 2, carb: 45, fat: 0.3, custom: false },
       { id: "def_8", name: "御飯糰 1顆", kcal: 230, pro: 6, carb: 38, fat: 5, custom: false }
     ];
+
+    let editPlanMode = false;
 
     function getTodayISO() {
       const now = new Date();
@@ -986,7 +1020,8 @@ function doGet(e) {
           localStorage.getItem("strong_journal_complete_v15") ||
           localStorage.getItem("strong_journal_complete_v14") ||
           localStorage.getItem("strong_journal_complete_v13") ||
-          localStorage.getItem("strong_journal_complete_v12");
+          localStorage.getItem("strong_journal_complete_v12") ||
+          localStorage.getItem("strong_journal_layout_fix_v11");
         if (!raw) return createDefaultState();
         const parsed = Object.assign(createDefaultState(), JSON.parse(raw));
         if (!Array.isArray(parsed.quickFoods) || !parsed.quickFoods.length) {
@@ -1039,12 +1074,116 @@ function doGet(e) {
       window.location.replace(url.toString());
     }
 
+    /* ===== 自動螢幕常亮（Wake Lock API） ===== */
     let wakeLockSentinel = null;
+    let wakeLockEnabled = true;
+
+    function updateWakeLockBtn() {
+      const btn = document.getElementById("btnWakeLock");
+      if (!btn) return;
+      if (!("wakeLock" in navigator)) {
+        btn.textContent = "☀️ 常亮不支援";
+        btn.classList.remove("active-green");
+        return;
+      }
+      if (wakeLockSentinel) {
+        btn.textContent = "☀️ 常亮中";
+        btn.classList.add("active-green");
+      } else if (wakeLockEnabled) {
+        btn.textContent = "☀️ 常亮待命";
+        btn.classList.remove("active-green");
+      } else {
+        btn.textContent = "🌙 常亮關閉";
+        btn.classList.remove("active-green");
+      }
+    }
+
     async function requestWakeLock() {
+      if (!wakeLockEnabled || !("wakeLock" in navigator)) return;
       try {
-        if ("wakeLock" in navigator && !wakeLockSentinel) {
+        if (!wakeLockSentinel) {
           wakeLockSentinel = await navigator.wakeLock.request("screen");
-          wakeLockSentinel.addEventListener("release", function() { wakeLockSentinel = null; });
+          wakeLockSentinel.addEventListener("release", function() {
+            wakeLockSentinel = null;
+            updateWakeLockBtn();
+          });
+        }
+      } catch (e) {}
+      updateWakeLockBtn();
+    }
+
+    async function toggleManualWakeLock() {
+      if (!("wakeLock" in navigator)) {
+        showToast("此瀏覽器不支援螢幕常亮 API");
+        return;
+      }
+      if (wakeLockSentinel) {
+        wakeLockEnabled = false;
+        try { await wakeLockSentinel.release(); } catch (e) {}
+        wakeLockSentinel = null;
+        showToast("已關閉螢幕常亮");
+      } else {
+        wakeLockEnabled = true;
+        await requestWakeLock();
+        showToast("已開啟螢幕常亮 ☀️");
+      }
+      updateWakeLockBtn();
+    }
+
+    /* ===== 系統通知與震動（背景計時完成提醒） ===== */
+    function updateNotifyBtn() {
+      const btn = document.getElementById("btnNotify");
+      if (!btn) return;
+      if (!("Notification" in window)) {
+        btn.textContent = "🔕 通知不支援";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btn.textContent = "🔔 通知已開";
+        btn.classList.add("active-green");
+      } else if (Notification.permission === "denied") {
+        btn.textContent = "🔕 通知被封鎖";
+        btn.classList.remove("active-green");
+      } else {
+        btn.textContent = "🔔 開啟通知";
+        btn.classList.remove("active-green");
+      }
+    }
+
+    async function requestNotifyPermission() {
+      if (!("Notification" in window)) {
+        showToast("此瀏覽器不支援系統通知（將改用提示音＋震動）");
+        return;
+      }
+      try {
+        const res = await Notification.requestPermission();
+        updateNotifyBtn();
+        if (res === "granted") {
+          showToast("已開啟計時通知提醒 🔔");
+          sendTimerNotification("變強全能日誌", "通知測試成功！組間休息歸零時會提醒你。");
+        } else {
+          showToast("未允許通知，倒數結束將改用提示音與震動");
+        }
+      } catch (e) {
+        showToast("無法請求通知權限");
+      }
+    }
+
+    function sendTimerNotification(title, bodyText) {
+      try {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 300]);
+      } catch (e) {}
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          const n = new Notification(title, {
+            body: bodyText,
+            tag: "strong-timer",
+            renotify: true
+          });
+          n.onclick = function() {
+            window.focus();
+            n.close();
+          };
         }
       } catch (e) {}
     }
@@ -1128,28 +1267,120 @@ function doGet(e) {
       if (tab === "progress") renderProgress();
     }
 
+    /* ===== 課表編輯功能（新增／修改／刪除動作） ===== */
+    function toggleEditPlanMode() {
+      editPlanMode = !editPlanMode;
+      const btn = document.getElementById("btnEditPlan");
+      const addBox = document.getElementById("addExerciseBox");
+      if (btn) {
+        btn.classList.toggle("active-edit", editPlanMode);
+        btn.textContent = editPlanMode ? "✅ 完成編輯" : "✏️ 編輯課表";
+      }
+      if (addBox) addBox.classList.toggle("hidden", !editPlanMode);
+      renderWorkout();
+    }
+
+    function addNewMainExercise() {
+      const code = (document.getElementById("newExCode").value || "").trim() || ("X" + (getCurrentRecord().plan.main.length + 1));
+      const name = (document.getElementById("newExName").value || "").trim();
+      if (!name) { showToast("請輸入動作名稱"); return; }
+      const sets = Math.max(1, parseInt(document.getElementById("newExSets").value, 10) || 3);
+      const reps = Math.max(1, parseInt(document.getElementById("newExReps").value, 10) || 10);
+      const weight = parseFloat(document.getElementById("newExWeight").value) || 0;
+      const restSec = Math.max(15, parseInt(document.getElementById("newExRest").value, 10) || 90);
+      const cue = (document.getElementById("newExCue").value || "").trim() || "保持核心穩定與完整活動度。";
+
+      const rec = getCurrentRecord();
+      const newId = "m_custom_" + Date.now();
+      rec.plan.main.push({
+        id: newId,
+        code: code.toUpperCase(),
+        name: name,
+        sets: sets,
+        reps: reps,
+        weight: weight,
+        bodyweight: weight <= 0,
+        restSec: restSec,
+        cue: cue
+      });
+      rec.setLogs[newId] = Array(sets).fill(false);
+      rec.checks[newId] = false;
+
+      document.getElementById("newExCode").value = "";
+      document.getElementById("newExName").value = "";
+      document.getElementById("newExCue").value = "";
+      saveState();
+      renderWorkout();
+      showToast("已新增動作：" + code.toUpperCase() + " " + name);
+    }
+
+    function deleteMainExercise(itemId) {
+      const rec = getCurrentRecord();
+      const target = rec.plan.main.find(function(x) { return x.id === itemId; });
+      if (!target) return;
+      rec.plan.main = rec.plan.main.filter(function(x) { return x.id !== itemId; });
+      delete rec.setLogs[itemId];
+      delete rec.checks[itemId];
+      saveState();
+      renderWorkout();
+      showToast("已刪除動作：" + target.code + " " + target.name);
+    }
+
+    function updateMainExerciseMeta(itemId, field, value) {
+      const rec = getCurrentRecord();
+      const item = rec.plan.main.find(function(x) { return x.id === itemId; });
+      if (!item) return;
+      if (field === "code") item.code = String(value || "").trim().toUpperCase() || item.code;
+      if (field === "name") item.name = String(value || "").trim() || item.name;
+      if (field === "restSec") item.restSec = Math.max(10, parseInt(value, 10) || 90);
+      saveState();
+    }
+
+    /* ===== 單項動作倒數（Timestamp 背景精準同步） ===== */
     let activeItemTimer = null;
+    let activeItemEndTime = 0;
+    let activeItemBtn = null;
+    let activeItemDefaultSec = 0;
+    let activeItemLabel = "";
+    let activeItemLastBeep = -1;
+
+    function tickItemTimer() {
+      if (!activeItemEndTime || !activeItemBtn) return;
+      const rem = Math.max(0, Math.ceil((activeItemEndTime - Date.now()) / 1000));
+      if (rem > 0 && rem <= 3 && rem !== activeItemLastBeep) {
+        activeItemLastBeep = rem;
+        playBeep(660, 0.1);
+      }
+      if (rem <= 0) {
+        clearInterval(activeItemTimer);
+        activeItemTimer = null;
+        activeItemEndTime = 0;
+        activeItemBtn.classList.remove("running");
+        activeItemBtn.textContent = "⏱️ " + activeItemDefaultSec + "s";
+        playBeep(987, 0.25);
+        showToast(activeItemLabel + " 計時完成！");
+        sendTimerNotification("⏱️ 計時完成！", activeItemLabel + " 時間到！");
+        activeItemBtn = null;
+      } else {
+        activeItemBtn.textContent = rem + "s";
+      }
+    }
 
     function startItemCountdown(btnEl, seconds, labelName) {
       requestWakeLock();
       if (activeItemTimer) { clearInterval(activeItemTimer); activeItemTimer = null; }
-      let rem = seconds;
+      if (activeItemBtn && activeItemBtn !== btnEl) {
+        activeItemBtn.classList.remove("running");
+        activeItemBtn.textContent = "⏱️ " + activeItemDefaultSec + "s";
+      }
+      activeItemBtn = btnEl;
+      activeItemDefaultSec = seconds;
+      activeItemLabel = labelName;
+      activeItemEndTime = Date.now() + seconds * 1000;
+      activeItemLastBeep = -1;
       btnEl.classList.add("running");
-      btnEl.textContent = rem + "s";
-      activeItemTimer = setInterval(function() {
-        rem--;
-        if (rem > 0 && rem <= 3) playBeep(660, 0.1);
-        if (rem <= 0) {
-          clearInterval(activeItemTimer);
-          activeItemTimer = null;
-          btnEl.classList.remove("running");
-          btnEl.textContent = "⏱️ " + seconds + "s";
-          playBeep(987, 0.25);
-          showToast(labelName + " 計時完成！");
-        } else {
-          btnEl.textContent = rem + "s";
-        }
-      }, 1000);
+      btnEl.textContent = seconds + "s";
+      activeItemTimer = setInterval(tickItemTimer, 250);
     }
 
     function getSetArray(rec, item) {
@@ -1163,6 +1394,7 @@ function doGet(e) {
     }
 
     function toggleSingleSet(stageKey, itemId, setIdx, restSec) {
+      requestWakeLock();
       const rec = getCurrentRecord();
       const item = (rec.plan[stageKey] || []).find(function(x) { return x.id === itemId; });
       if (!item) return;
@@ -1188,6 +1420,7 @@ function doGet(e) {
     }
 
     function toggleAllSetsOfItem(stageKey, itemId, restSec) {
+      requestWakeLock();
       const rec = getCurrentRecord();
       const item = (rec.plan[stageKey] || []).find(function(x) { return x.id === itemId; });
       if (!item) return;
@@ -1300,17 +1533,32 @@ function doGet(e) {
         const allDone = setArr.every(Boolean);
         const wLabel = item.bodyweight ? "徒手" : (item.weight + " kg");
         const baseText = state.baselines[item.code] || "尚無基準";
+
+        const headerContent = editPlanMode
+          ? '<div style="flex:1;display:flex;flex-direction:column;gap:6px;">' +
+              '<div style="display:flex;gap:6px;">' +
+                '<input type="text" value="' + item.code + '" style="width:70px;font-weight:800;" onchange="updateMainExerciseMeta(\'' + item.id + '\',\'code\',this.value)" />' +
+                '<input type="text" value="' + item.name.replace(/"/g, '&quot;') + '" style="flex:1;" onchange="updateMainExerciseMeta(\'' + item.id + '\',\'name\',this.value)" />' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;align-items:center;">' +
+                '<span class="item-meta">組間休息(秒):</span>' +
+                '<input type="number" value="' + (item.restSec || 90) + '" style="width:80px;padding:5px 8px;" onchange="updateMainExerciseMeta(\'' + item.id + '\',\'restSec\',this.value)" />' +
+                '<button class="mini-btn danger" style="margin-left:auto;" onclick="deleteMainExercise(\'' + item.id + '\')">🗑️ 刪除</button>' +
+              '</div>' +
+            '</div>'
+          : '<div style="flex:1;">' +
+              '<div class="item-name"><span class="code-tag">' + item.code + '</span>' + item.name + '</div>' +
+              '<div class="item-meta">設定：' + item.sets + ' 組 × ' + item.reps + ' 下｜' + wLabel + '（休 ' + (item.restSec || 90) + 's）</div>' +
+            '</div>';
+
         return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
           '<div class="item-top">' +
             '<button class="check-circle ' + (allDone ? "checked" : "") + '" onclick="toggleAllSetsOfItem(\'main\',\'' + item.id + '\',' + (item.restSec || 90) + ')" title="一鍵全組完成">' + (allDone ? "✓" : "") + '</button>' +
-            '<div style="flex:1;">' +
-              '<div class="item-name"><span class="code-tag">' + item.code + '</span>' + item.name + '</div>' +
-              '<div class="item-meta">設定：' + item.sets + ' 組 × ' + item.reps + ' 下｜' + wLabel + '（休 ' + (item.restSec || 90) + 's）</div>' +
-            '</div>' +
-            '<div style="display:flex;gap:5px;">' +
+            headerContent +
+            (editPlanMode ? '' : '<div style="display:flex;gap:5px;">' +
               (item.sec ? '<button class="mini-btn timer-btn" onclick="startItemCountdown(this,' + item.sec + ',\'' + item.code + '\')">⏱️ ' + item.sec + 's</button>' : '') +
               '<button class="mini-btn" onclick="document.getElementById(\'cue_' + item.id + '\').classList.toggle(\'hidden\')">要領</button>' +
-            '</div>' +
+            '</div>') +
           '</div>' +
           renderSetBubblesHtml("main", item, setArr) +
           '<div class="steppers">' +
@@ -1373,35 +1621,75 @@ function doGet(e) {
       showToast(applied ? ("已套用 " + applied + " 項代號並打滿所有組數") : "未辨識到符合當日課表的代號");
     }
 
+    /* ===== 組間休息倒數（Timestamp 背景精準同步＋系統通知） ===== */
     let restInterval = null;
-    let restRemain = 0;
+    let restEndTime = 0;
+    let restLastBeep = -1;
+
+    function tickRestTimer() {
+      if (!restEndTime) return;
+      const rem = Math.max(0, Math.ceil((restEndTime - Date.now()) / 1000));
+      updateRestLabel(rem);
+      if (rem > 0 && rem <= 3 && rem !== restLastBeep) {
+        restLastBeep = rem;
+        playBeep(660, 0.1);
+      }
+      if (rem <= 0) {
+        clearInterval(restInterval);
+        restInterval = null;
+        restEndTime = 0;
+        playBeep(987, 0.25);
+        showToast("組間休息結束！準備下一組");
+        sendTimerNotification("🔥 組間休息結束！", "時間到了，準備開始下一組訓練！");
+        setTimeout(function() { document.getElementById("floatingRest").classList.remove("show"); }, 1200);
+      }
+    }
 
     function openRestTimer(seconds) {
       requestWakeLock();
-      restRemain = seconds;
+      restEndTime = Date.now() + seconds * 1000;
+      restLastBeep = -1;
       document.getElementById("floatingRest").classList.add("show");
-      updateRestLabel();
+      updateRestLabel(seconds);
       if (restInterval) clearInterval(restInterval);
-      restInterval = setInterval(function() {
-        restRemain--;
-        updateRestLabel();
-        if (restRemain > 0 && restRemain <= 3) playBeep(660, 0.1);
-        if (restRemain <= 0) {
-          clearInterval(restInterval);
-          restInterval = null;
-          playBeep(987, 0.25);
-          showToast("組間休息結束！準備下一組");
-          setTimeout(function() { document.getElementById("floatingRest").classList.remove("show"); }, 1000);
-        }
-      }, 1000);
+      restInterval = setInterval(tickRestTimer, 250);
     }
 
-    function adjustRest(delta) { restRemain = Math.max(5, restRemain + delta); updateRestLabel(); }
-    function closeRestTimer() { if (restInterval) clearInterval(restInterval); restInterval = null; document.getElementById("floatingRest").classList.remove("show"); }
-    function updateRestLabel() {
-      document.getElementById("restCountdownText").textContent =
-        String(Math.floor(restRemain / 60)).padStart(2, "0") + ":" + String(restRemain % 60).padStart(2, "0");
+    function adjustRest(delta) {
+      if (!restEndTime) return;
+      const curRem = Math.max(0, Math.ceil((restEndTime - Date.now()) / 1000));
+      const nextRem = Math.max(5, curRem + delta);
+      restEndTime = Date.now() + nextRem * 1000;
+      restLastBeep = -1;
+      updateRestLabel(nextRem);
     }
+
+    function closeRestTimer() {
+      if (restInterval) clearInterval(restInterval);
+      restInterval = null;
+      restEndTime = 0;
+      document.getElementById("floatingRest").classList.remove("show");
+    }
+
+    function updateRestLabel(remSec) {
+      const rem = Math.max(0, remSec);
+      document.getElementById("restCountdownText").textContent =
+        String(Math.floor(rem / 60)).padStart(2, "0") + ":" + String(rem % 60).padStart(2, "0");
+    }
+
+    /* 頁面切回前景時：自動補掛螢幕常亮＋立即同步倒數秒數 */
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "visible") {
+        if (wakeLockEnabled) requestWakeLock();
+        if (restEndTime) tickRestTimer();
+        if (activeItemEndTime) tickItemTimer();
+      }
+    });
+
+    /* 使用者第一次點擊時，確保螢幕常亮成功啟用 */
+    document.addEventListener("click", function() {
+      if (wakeLockEnabled && !wakeLockSentinel) requestWakeLock();
+    }, { passive: true });
 
     /* ===== 食物圖片處理（640px 輕量化壓縮＋預覽＋刪除） ===== */
     let selectedImageBase64 = null;
@@ -2069,10 +2357,13 @@ function doGet(e) {
       renderQuickChips();
       renderNutrition();
       renderProgress();
+      updateWakeLockBtn();
+      updateNotifyBtn();
       switchTab(state.activeTab || "workout");
     }
 
     renderAll();
+    requestWakeLock();
   </script>
 </body>
 </html>
