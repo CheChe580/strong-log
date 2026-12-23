@@ -149,7 +149,7 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .date-bar input[type="date"], select, input[type="text"], input[type="number"], textarea {
+    .date-bar input[type="date"], select, input[type="text"], input[type="password"], input[type="number"], textarea {
       background: var(--card2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -231,18 +231,9 @@
       border-radius: 6px;
       margin-right: 6px;
     }
-    .item-name {
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .item-row.done .item-name {
-      text-decoration: line-through;
-    }
-    .item-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .item-name { font-size: 14px; font-weight: 700; }
+    .item-row.done .item-name { text-decoration: line-through; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .mini-btn {
       border: 1px solid var(--border);
       background: var(--card);
@@ -254,10 +245,7 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .timer-btn {
-      border-color: var(--info);
-      color: var(--info);
-    }
+    .timer-btn { border-color: var(--info); color: var(--info); }
     .set-dots {
       display: flex;
       flex-wrap: wrap;
@@ -333,6 +321,56 @@
     }
     .macro-val { font-size: 16px; font-weight: 800; color: var(--accent); }
     .macro-lbl { font-size: 11px; color: var(--muted); }
+    /* 營養素進度條 */
+    .macro-bar-wrap { margin-bottom: 10px; }
+    .macro-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    .progress-bg {
+      height: 9px;
+      background: var(--card2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s;
+      border-radius: 999px;
+    }
+    .progress-fill.ok { background: var(--ok); }
+    .progress-fill.warn { background: var(--warn); }
+    .progress-fill.danger { background: var(--danger); }
+    .progress-fill.info { background: var(--info); }
+    /* 食物 AI 分析區 */
+    .ai-result-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card2);
+      border: 1px solid var(--accent);
+    }
+    .coach-tip {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(250,204,21,0.12);
+      border-left: 3px solid var(--accent);
+      font-size: 12px;
+    }
+    .img-preview {
+      max-width: 100%;
+      max-height: 160px;
+      border-radius: 10px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
     .quick-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -398,15 +436,8 @@
       cursor: pointer;
       border: none;
     }
-    .btn-primary {
-      background: var(--accent);
-      color: var(--accent-text);
-    }
-    .btn-secondary {
-      background: var(--card2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
     .float-timer {
       position: fixed;
       right: 14px;
@@ -433,19 +464,12 @@
       z-index: 100;
       box-shadow: 0 6px 20px rgba(0,0,0,0.4);
     }
-    .progress-bg {
-      height: 10px;
+    .svg-chart-wrap {
+      margin-top: 10px;
+      padding: 10px;
       background: var(--card2);
-      border-radius: 999px;
-      overflow: hidden;
       border: 1px solid var(--border);
-      margin: 6px 0;
-    }
-    .progress-fill {
-      height: 100%;
-      background: var(--accent);
-      width: 0%;
-      transition: width 0.25s;
+      border-radius: 10px;
     }
   </style>
 </head>
@@ -512,10 +536,50 @@
 
     <!-- DIET TAB -->
     <div id="tab-diet" class="hidden">
+      <!-- ✨ 食物 AI 分析 -->
       <div class="card">
-        <div class="card-title"><span>今日營養目標與剩餘</span><span class="badge" id="dietModeBadge">訓練日</span></div>
+        <div class="card-title">
+          <span>✨ AI 食物／照片分析</span>
+          <span class="badge" id="aiModeBadge">本地估算模式</span>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">
+          輸入食物文字或拍照，會先顯示營養估算與教練建議，<strong>需你主動按「確認加入」才會記錄</strong>。
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+          <input type="text" id="aiFoodText" placeholder="例：烤雞腿便當飯少不淋汁加茶葉蛋" style="flex:1;min-width:180px;" />
+          <label class="mini-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+            📷 拍照/選圖
+            <input type="file" id="aiFoodFile" accept="image/*" style="display:none;" onchange="handleFoodImage(event)" />
+          </label>
+        </div>
+        <div id="aiPreviewWrap" class="hidden" style="margin-bottom:8px;">
+          <img id="aiPreviewImg" class="img-preview" alt="食物預覽" />
+          <button class="mini-btn" style="margin-top:6px;border-color:var(--danger);color:var(--danger);" onclick="clearFoodImage()">❌ 移除照片</button>
+        </div>
+        <button class="btn-primary" style="width:100%;padding:9px;" id="aiAnalyzeBtn" onclick="analyzeFoodAI()">🔍 分析食物與取得教練建議</button>
+
+        <div id="aiResultBox" class="ai-result-box hidden">
+          <div style="font-weight:800;font-size:14px;color:var(--accent);" id="aiResName">分析結果</div>
+          <div class="macro-grid" style="margin-top:8px;margin-bottom:6px;">
+            <div class="macro-box"><div class="macro-val" id="aiResKcal">0</div><div class="macro-lbl">kcal</div></div>
+            <div class="macro-box"><div class="macro-val" id="aiResPro">0g</div><div class="macro-lbl">蛋白</div></div>
+            <div class="macro-box"><div class="macro-val" id="aiResCarb">0g</div><div class="macro-lbl">碳水</div></div>
+            <div class="macro-box"><div class="macro-val" id="aiResFat">0g</div><div class="macro-lbl">脂肪</div></div>
+          </div>
+          <div class="coach-tip" id="aiResCoach"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn-primary" style="flex:1;padding:8px;" onclick="confirmAddAIMeal()">✅ 確認加入今日餐食</button>
+            <button class="btn-secondary" style="padding:8px;" onclick="dismissAIResult()">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 今日營養目標與進度條 -->
+      <div class="card">
+        <div class="card-title"><span>今日營養目標與進度條</span><span class="badge" id="dietModeBadge">訓練日</span></div>
         <div class="macro-grid" id="macroGrid"></div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <div id="macroBarsWrap"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <div style="font-size:13px;font-weight:700;">💧 飲水：<span id="waterText">0 / 3000 ml</span></div>
           <div style="display:flex;gap:5px;">
             <button class="mini-btn" onclick="addWater(250)">+250ml</button>
@@ -555,10 +619,21 @@
     <!-- PROGRESS TAB -->
     <div id="tab-progress" class="hidden">
       <div class="card">
-        <div class="card-title"><span>減脂進度（16.8% → 12.0%）</span><span class="badge" id="bfBadge">16.8%</span></div>
-        <div class="muted">目前體重：<strong id="bwText">69.4 kg</strong> ｜ 目標體脂：12.0%（腹肌清晰區間）</div>
-        <div class="progress-bg"><div class="progress-fill" id="bfProgress"></div></div>
-        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <div class="card-title"><span>減脂進度與曲線（16.8% → 12.0%）</span><span class="badge" id="bfBadge">16.8%</span></div>
+        <div class="muted">目前體重：<strong id="bwText">69.3 kg</strong> ｜ 目標體脂：12.0%（腹肌清晰區間）</div>
+        <div class="progress-bg" style="margin:6px 0;"><div class="progress-fill ok" id="bfProgress"></div></div>
+        <div class="muted" id="bfPctText" style="margin-bottom:8px;">已前進 0%</div>
+
+        <!-- SVG 減脂/體重進度曲線 -->
+        <div class="svg-chart-wrap">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+            <span>📉 體重與體脂進度曲線</span>
+            <span class="muted">黃線：體重(kg)｜藍線：體脂(%)</span>
+          </div>
+          <svg id="progressSvgChart" viewBox="0 0 340 130" style="width:100%;height:auto;display:block;"></svg>
+        </div>
+
+        <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
           <input type="number" step="0.1" id="inputWeight" placeholder="體重 kg" style="width:100px;" />
           <input type="number" step="0.1" id="inputBF" placeholder="體脂 %" style="width:100px;" />
           <button class="mini-btn" onclick="saveBodyMetrics()">更新體態</button>
@@ -573,6 +648,16 @@
 
     <!-- SETTINGS TAB -->
     <div id="tab-settings" class="hidden">
+      <div class="card">
+        <div class="card-title"><span>🔑 食物分析獨立 API Key（選填，僅存本機）</span></div>
+        <div class="muted" style="margin-bottom:6px;">不填也能使用本地估算模式；填入自己的 Gemini API Key 可走獨立額度進行照片／文字辨識。</div>
+        <input type="password" id="geminiKeyInput" style="width:100%;margin-bottom:8px;" placeholder="AIzaSy...（選填）" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="mini-btn" onclick="saveGeminiKey()">💾 儲存 API Key</button>
+          <button class="mini-btn" onclick="clearGeminiKey()">🗑️ 清除</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title"><span>Google 試算表雲端同步</span></div>
         <div class="muted" style="margin-bottom:6px;">Apps Script 網頁應用程式網址（/exec）</div>
@@ -627,15 +712,7 @@
       rest:  { label: "完全休息日", title: "完全休息／活動度日（低碳水 1,900 kcal）", note: "不負重、不跳躍；澱粉減半（130g）、蛋白質維持 150g，居家 8–10 分鐘動態伸展／胸椎開胸。", type: "rest" }
     };
 
-    const LEGACY_DAY_MAP = {
-      mon: "ball",
-      tue: "liftA",
-      wed: "liftB",
-      thu: "ball",
-      fri: "liftC",
-      sat: "plyo",
-      sun: "rest"
-    };
+    const LEGACY_DAY_MAP = { mon: "ball", tue: "liftA", wed: "liftB", thu: "ball", fri: "liftC", sat: "plyo", sun: "rest" };
 
     function normalizeModuleKey(raw) {
       if (DAY_META[raw]) return raw;
@@ -645,9 +722,8 @@
 
     function getDefaultModuleForDate(dateStr) {
       const p = dateStr.split("-").map(Number);
-      const dow = new Date(p[0], p[1] - 1, p[2]).getDay(); // 0=Sun..6=Sat
-      const map = ["rest", "ball", "liftA", "liftB", "ball", "liftC", "plyo"];
-      return map[dow] || "liftB";
+      const dow = new Date(p[0], p[1] - 1, p[2]).getDay();
+      return ["rest", "ball", "liftA", "liftB", "ball", "liftC", "plyo"][dow] || "liftB";
     }
 
     function buildInterleavedLabels(leftCount, rightCount) {
@@ -662,512 +738,82 @@
 
     function buildDayPlan(rawKey, outdoorMode) {
       const dayKey = normalizeModuleKey(rawKey);
-
       const lowerWarm = [
-        {
-          id: "w_ankle",
-          name: "腳踝活動度前推（左腳先做）",
-          meta: "左 1 組 × 10 下 / 右 1 組 × 10 下",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 40,
-          cueDetails: {
-            setup: "高跪姿或半跪姿，前腳掌完整平貼地面。",
-            execution: "前腳跟貼地，膝蓋往腳尖正前方緩慢推到底停 1 秒退回。",
-            breathing: "前推吐氣，退回吸氣。",
-            avoid: "切忌前腳跟翹起或膝蓋內扣。"
-          }
-        },
-        {
-          id: "w_wgs",
-          name: "世界最偉大伸展（左側先做）",
-          meta: "左 1 組 × 5 下 / 右 1 組 × 5 下",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 45,
-          cueDetails: {
-            setup: outdoorMode ? "站姿大弓箭步出發（免跪地），後腿打直臀部夾緊。" : "高棒式出發，單腳大步跨到同側手外側。",
-            execution: "同側手肘下沉靠近腳踝內側，再轉體開胸朝天花板伸展。",
-            breathing: "下沉吸氣，開胸吐氣。",
-            avoid: "骨盆不翻轉，專注胸椎旋轉。"
-          }
-        },
-        {
-          id: "w_glute",
-          name: outdoorMode ? "站姿單腳髖鉸鏈喚醒（左腳先做）" : "單腳臀橋（左腳先做）",
-          meta: "左 1 組 × 8 下 / 右 1 組 × 8 下",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 40,
-          cueDetails: {
-            setup: outdoorMode ? "站姿微屈膝扶牆或徒手。" : "仰臥屈膝，工作腳腳跟踩實。",
-            execution: outdoorMode ? "屁股後推感受臀腿發力再夾臀站直。" : "由腳跟發力推高髖部至一直線，頂點停 1 秒。",
-            breathing: "發力吐氣，回放吸氣。",
-            avoid: "不拱下背代償。"
-          }
-        }
+        { id: "w_ankle", name: "腳踝活動度前推（左腳先做）", meta: "左 1 組 × 10 下 / 右 1 組 × 10 下", sets: 2, setLabels: ["左1", "右1"], sec: 40, cueDetails: { setup: "高跪姿或半跪姿，前腳掌完整平貼地面。", execution: "前腳跟貼地，膝蓋往腳尖正前方緩慢推到底停 1 秒退回。", breathing: "前推吐氣，退回吸氣。", avoid: "切忌前腳跟翹起或膝蓋內扣。" } },
+        { id: "w_wgs", name: "世界最偉大伸展（左側先做）", meta: "左 1 組 × 5 下 / 右 1 組 × 5 下", sets: 2, setLabels: ["左1", "右1"], sec: 45, cueDetails: { setup: outdoorMode ? "站姿大弓箭步出發（免跪地），後腿打直臀部夾緊。" : "高棒式出發，單腳大步跨到同側手外側。", execution: "同側手肘下沉靠近腳踝內側，再轉體開胸朝天花板伸展。", breathing: "下沉吸氣，開胸吐氣。", avoid: "骨盆不翻轉，專注胸椎旋轉。" } },
+        { id: "w_glute", name: outdoorMode ? "站姿單腳髖鉸鏈喚醒（左腳先做）" : "單腳臀橋（左腳先做）", meta: "左 1 組 × 8 下 / 右 1 組 × 8 下", sets: 2, setLabels: ["左1", "右1"], sec: 40, cueDetails: { setup: outdoorMode ? "站姿微屈膝扶牆或徒手。" : "仰臥屈膝，工作腳腳跟踩實。", execution: outdoorMode ? "屁股後推感受臀腿發力再夾臀站直。" : "由腳跟發力推高髖部至一直線，頂點停 1 秒。", breathing: "發力吐氣，回放吸氣。", avoid: "不拱下背代償。" } }
       ];
-
       const upperWarm = [
-        {
-          id: "wu_tspine",
-          name: outdoorMode ? "站姿胸椎旋轉開胸" : "滾筒胸椎伸展",
-          meta: "1 組 × 10 下",
-          sets: 1,
-          sec: 45,
-          cueDetails: {
-            setup: outdoorMode ? "雙腳寬站、雙手抱胸。" : "滾筒墊於上背中段、雙手托後腦。",
-            execution: outdoorMode ? "骨盆朝前不動，上背左右旋轉打開。" : "吐氣輕微後仰伸展胸椎，不折下背。",
-            breathing: "伸展時長吐氣。",
-            avoid: "肋骨不誇張外翻。"
-          }
-        },
-        {
-          id: "wu_ext",
-          name: "滑輪機肩外旋＋臉拉（極輕重量）",
-          meta: "2 組 × 12 下",
-          sets: 2,
-          sec: 40,
-          cueDetails: {
-            setup: "調整滑輪至額頭高度，站姿核心收緊。",
-            execution: "拉向額頭並刻意做肩外旋，感受後肩與旋轉肌群啟動。",
-            breathing: "後拉吐氣，前放吸氣。",
-            avoid: "不聳肩、不用慣性甩動。"
-          }
-        },
-        {
-          id: "wu_scap",
-          name: "肩胛伏地挺身",
-          meta: "1 組 × 10 下",
-          sets: 1,
-          sec: 35,
-          cueDetails: {
-            setup: "高棒式或扶牆，手肘全程打直。",
-            execution: "只靠肩胛骨往中間夾緊再往前推開。",
-            breathing: "推開吐氣，內夾吸氣。",
-            avoid: "不彎手肘、不塌腰。"
-          }
-        }
+        { id: "wu_tspine", name: outdoorMode ? "站姿胸椎旋轉開胸" : "滾筒胸椎伸展", meta: "1 組 × 10 下", sets: 1, sec: 45, cueDetails: { setup: outdoorMode ? "雙腳寬站、雙手抱胸。" : "滾筒墊於上背中段、雙手托後腦。", execution: outdoorMode ? "骨盆朝前不動，上背左右旋轉打開。" : "吐氣輕微後仰伸展胸椎，不折下背。", breathing: "伸展時長吐氣。", avoid: "肋骨不誇張外翻。" } },
+        { id: "wu_ext", name: "滑輪機肩外旋＋臉拉（極輕重量）", meta: "2 組 × 12 下", sets: 2, sec: 40, cueDetails: { setup: "調整滑輪至額頭高度，站姿核心收緊。", execution: "拉向額頭並刻意做肩外旋，感受後肩與旋轉肌群啟動。", breathing: "後拉吐氣，前放吸氣。", avoid: "不聳肩、不用慣性甩動。" } },
+        { id: "wu_scap", name: "肩胛伏地挺身", meta: "1 組 × 10 下", sets: 1, sec: 35, cueDetails: { setup: "高棒式或扶牆，手肘全程打直。", execution: "只靠肩胛骨往中間夾緊再往前推開。", breathing: "推開吐氣，內夾吸氣。", avoid: "不彎手肘、不塌腰。" } }
       ];
-
       const liftLowerCool = [
-        {
-          id: "cl_hip",
-          name: outdoorMode ? "站姿大弓箭步髖屈肌伸展" : "跪姿單側髖屈肌伸展",
-          meta: "左 1 組 35s / 右 1 組 35s",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 35,
-          cueDetails: {
-            setup: "骨盆後傾夾緊後側臀肌。",
-            execution: "重心水平前推至大腿前側深層拉伸。",
-            breathing: "深慢腹式呼吸。",
-            avoid: "不拱腰頂肚子。"
-          }
-        },
-        {
-          id: "cl_calf",
-          name: "靠牆小腿雙角度伸展（直膝＋微蹲）",
-          meta: "左 1 組 60s / 右 1 組 60s",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 60,
-          cueDetails: {
-            setup: "雙手推牆弓箭步，後腳尖朝前。",
-            execution: "前 30s 直膝拉腓腸肌，後 30s 微蹲拉比目魚肌。",
-            breathing: "全程深長吐氣。",
-            avoid: "腳跟不離地。"
-          }
-        },
-        {
-          id: "cl_quad",
-          name: outdoorMode ? "站姿動態股四頭輕拉＋4 字臀伸展" : "股四頭／臀肌滾筒放鬆",
-          meta: "左 1 組 45s / 右 1 組 45s",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 45,
-          cueDetails: {
-            setup: "放鬆大腿前側與臀肌張力。",
-            execution: "低強度慢速滾動或停留深呼吸 45 秒。",
-            breathing: "吐氣放鬆。",
-            avoid: "避免壓到骨突處。"
-          }
-        }
+        { id: "cl_hip", name: outdoorMode ? "站姿大弓箭步髖屈肌伸展" : "跪姿單側髖屈肌伸展", meta: "左 1 組 35s / 右 1 組 35s", sets: 2, setLabels: ["左1", "右1"], sec: 35, cueDetails: { setup: "骨盆後傾夾緊後側臀肌。", execution: "重心水平前推至大腿前側深層拉伸。", breathing: "深慢腹式呼吸。", avoid: "不拱腰頂肚子。" } },
+        { id: "cl_calf", name: "靠牆小腿雙角度伸展（直膝＋微蹲）", meta: "左 1 組 60s / 右 1 組 60s", sets: 2, setLabels: ["左1", "右1"], sec: 60, cueDetails: { setup: "雙手推牆弓箭步，後腳尖朝前。", execution: "前 30s 直膝拉腓腸肌，後 30s 微蹲拉比目魚肌。", breathing: "全程深長吐氣。", avoid: "腳跟不離地。" } },
+        { id: "cl_quad", name: outdoorMode ? "站姿動態股四頭輕拉＋4 字臀伸展" : "股四頭／臀肌滾筒放鬆", meta: "左 1 組 45s / 右 1 組 45s", sets: 2, setLabels: ["左1", "右1"], sec: 45, cueDetails: { setup: "放鬆大腿前側與臀肌張力。", execution: "低強度慢速滾動或停留深呼吸 45 秒。", breathing: "吐氣放鬆。", avoid: "避免壓到骨突處。" } }
       ];
-
       const liftUpperCool = [
-        {
-          id: "cu_chest",
-          name: "深蹲架／扶牆單臂胸肌伸展",
-          meta: "左 1 組 35s / 右 1 組 35s",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 35,
-          cueDetails: {
-            setup: "前臂貼架或扶牆，手肘略高於肩。",
-            execution: "身體微向對側轉開感受胸肌拉伸。",
-            breathing: "平穩深呼吸。",
-            avoid: "不聳肩往前頂。"
-          }
-        },
-        {
-          id: "cu_lat",
-          name: "跪姿背闊肌伸展（或扶牆後拉）",
-          meta: "1 組 45s",
-          sets: 1,
-          sec: 45,
-          cueDetails: {
-            setup: "雙手前伸扶穩，臀部往後坐。",
-            execution: "胸口輕沉向地面拉長腋下與背闊肌。",
-            breathing: "長吐氣下沉。",
-            avoid: "不刻意壓痛肩膀。"
-          }
-        },
-        {
-          id: "cu_arm",
-          name: "過頂三頭＋扶牆二頭伸展",
-          meta: "左 1 組 45s / 右 1 組 45s",
-          sets: 2,
-          setLabels: ["左1", "右1"],
-          sec: 45,
-          cueDetails: {
-            setup: "站姿挺胸不拱腰。",
-            execution: "先拉過頂三頭 25s，再扶牆轉體拉二頭 20s。",
-            breathing: "鼻吸嘴吐。",
-            avoid: "肋骨不外翻。"
-          }
-        }
+        { id: "cu_chest", name: "深蹲架／扶牆單臂胸肌伸展", meta: "左 1 組 35s / 右 1 組 35s", sets: 2, setLabels: ["左1", "右1"], sec: 35, cueDetails: { setup: "前臂貼架或扶牆，手肘略高於肩。", execution: "身體微向對側轉開感受胸肌拉伸。", breathing: "平穩深呼吸。", avoid: "不聳肩往前頂。" } },
+        { id: "cu_lat", name: "跪姿背闊肌伸展（或扶牆後拉）", meta: "1 組 45s", sets: 1, sec: 45, cueDetails: { setup: "雙手前伸扶穩，臀部往後坐。", execution: "胸口輕沉向地面拉長腋下與背闊肌。", breathing: "長吐氣下沉。", avoid: "不刻意壓痛肩膀。" } },
+        { id: "cu_arm", name: "過頂三頭＋扶牆二頭伸展", meta: "左 1 組 45s / 右 1 組 45s", sets: 2, setLabels: ["左1", "右1"], sec: 45, cueDetails: { setup: "站姿挺胸不拱腰。", execution: "先拉過頂三頭 25s，再扶牆轉體拉二頭 20s。", breathing: "鼻吸嘴吐。", avoid: "肋骨不外翻。" } }
       ];
 
-      /* === 重訓 A（下肢肌力＋離心煞車） === */
       if (dayKey === "liftA") {
         return {
-          planVersion: PLAN_VERSION,
-          isBallDayOnlyCool: false,
-          warmup: lowerWarm,
+          planVersion: PLAN_VERSION, isBallDayOnlyCool: false, warmup: lowerWarm,
           main: [
-            {
-              id: "m_a1", code: "A1", name: "槓鈴深蹲（或六角槓硬舉）",
-              sets: 4, reps: 5, weight: 80, bodyweight: false, restSec: 150,
-              cueDetails: {
-                setup: "雙腳略寬於肩、核心先吸氣繃緊。",
-                execution: "受控下蹲至大腿平行或略低，爆發推起。",
-                breathing: "頂端憋氣核心穩，過黏滯點吐氣。",
-                avoid: "不膝蓋內扣、不圓背。"
-              }
-            },
-            {
-              id: "m_a2", code: "A2", name: "保加利亞分腿蹲（左先・慢下 3s）",
-              sets: 4, reps: 8, weight: 60, bodyweight: false, restSec: 90,
-              unilateralLeftExtra: true, leftSets: 4, rightSets: 3,
-              setLabels: buildInterleavedLabels(4, 3),
-              cueDetails: {
-                setup: "左腳（弱側）先做，後腳輕搭凳上。",
-                execution: "下放慢數 3 秒控制煞車，修補 17.9% 煞車落差。",
-                breathing: "慢放吸氣，推起吐氣。",
-                avoid: "前腳膝蓋不大幅內夾。"
-              }
-            },
-            {
-              id: "m_a3", code: "A3", name: "單腳羅馬尼亞硬舉（左腳先做）",
-              sets: 3, reps: 8, weight: 20, bodyweight: false, restSec: 75,
-              unilateralSymmetric: true, leftSets: 3, rightSets: 3,
-              setLabels: buildInterleavedLabels(3, 3),
-              cueDetails: {
-                setup: "微屈支撐膝，骨盆保持水平。",
-                execution: "屁股往後推做髖鉸鏈，感受腿後拉長再夾臀站直。",
-                breathing: "下放吸氣，站起吐氣。",
-                avoid: "不翻髖、不彎下背。"
-              }
-            },
-            {
-              id: "m_a4", code: "A4", name: "懸吊（或仰臥）抬腿捲骨盆",
-              sets: 3, reps: 12, weight: 0, bodyweight: true, restSec: 60,
-              cueDetails: {
-                setup: "穩定核心，避免身體前後晃動。",
-                execution: "刻意將尾椎往上捲向肚臍，強化下腹。",
-                breathing: "上捲吐氣，慢放吸氣。",
-                avoid: "若有腹肌緊繃或抽筋感立即停手。"
-              }
-            }
-          ],
-          cooldown: liftLowerCool
+            { id: "m_a1", code: "A1", name: "槓鈴深蹲（或六角槓硬舉）", sets: 4, reps: 5, weight: 80, bodyweight: false, restSec: 150, cueDetails: { setup: "雙腳略寬於肩、核心先吸氣繃緊。", execution: "受控下蹲至大腿平行或略低，爆發推起。", breathing: "頂端憋氣核心穩，過黏滯點吐氣。", avoid: "不膝蓋內扣、不圓背。" } },
+            { id: "m_a2", code: "A2", name: "保加利亞分腿蹲（左先・慢下 3s）", sets: 4, reps: 8, weight: 60, bodyweight: false, restSec: 90, unilateralLeftExtra: true, leftSets: 4, rightSets: 3, setLabels: buildInterleavedLabels(4, 3), cueDetails: { setup: "左腳（弱側）先做，後腳輕搭凳上。", execution: "下放慢數 3 秒控制煞車，修補 17.9% 煞車落差。", breathing: "慢放吸氣，推起吐氣。", avoid: "前腳膝蓋不大幅內夾。" } },
+            { id: "m_a3", code: "A3", name: "單腳羅馬尼亞硬舉（左腳先做）", sets: 3, reps: 8, weight: 20, bodyweight: false, restSec: 75, unilateralSymmetric: true, leftSets: 3, rightSets: 3, setLabels: buildInterleavedLabels(3, 3), cueDetails: { setup: "微屈支撐膝，骨盆保持水平。", execution: "屁股往後推做髖鉸鏈，感受腿後拉長再夾臀站直。", breathing: "下放吸氣，站起吐氣。", avoid: "不翻髖、不彎下背。" } },
+            { id: "m_a4", code: "A4", name: "懸吊（或仰臥）抬腿捲骨盆", sets: 3, reps: 12, weight: 0, bodyweight: true, restSec: 60, cueDetails: { setup: "穩定核心，避免身體前後晃動。", execution: "刻意將尾椎往上捲向肚臍，強化下腹。", breathing: "上捲吐氣，慢放吸氣。", avoid: "若有腹肌緊繃或抽筋感立即停手。" } }
+          ], cooldown: liftLowerCool
         };
       }
-
-      /* === 重訓 B（上肢厚度＋扣球旋轉） === */
       if (dayKey === "liftB") {
         return {
-          planVersion: PLAN_VERSION,
-          isBallDayOnlyCool: false,
-          warmup: upperWarm,
+          planVersion: PLAN_VERSION, isBallDayOnlyCool: false, warmup: upperWarm,
           main: [
-            {
-              id: "m_b1",
-              code: "B1",
-              name: "地雷管單臂旋轉推舉（或滑輪機爆發伐木・不跳躍換腳）",
-              sets: 4,
-              reps: 6,
-              weight: 15,
-              bodyweight: false,
-              unilateralSymmetric: true,
-              leftSets: 4,
-              rightSets: 4,
-              setLabels: buildInterleavedLabels(4, 4),
-              restSec: 90,
-              cueDetails: {
-                setup: "前後弓箭步或寬站姿，雙腳踩實地面不跳躍換腳；推左手時左腳在後（左手弱側先做）。",
-                execution: "靠後腳蹬地、快速轉動髖關節與胸椎，順勢將槓鈴往斜前方爆發推出；左手做完 6 下原地調整站姿換右手 6 下。",
-                breathing: "推出瞬間短促吐氣，慢速收回時吸氣。",
-                avoid: "不要跳起來換腳，也不要只用手臂硬推。"
-              }
-            },
-            {
-              id: "m_b2",
-              code: "B2",
-              name: "上斜啞鈴臥推（30 度）",
-              sets: 4,
-              reps: 8,
-              weight: 20,
-              bodyweight: false,
-              restSec: 90,
-              cueDetails: {
-                setup: "椅背調 30 度，雙腳踩穩、肩胛後收下沉。",
-                execution: "慢放至上胸外側，頂端推至視線正上方（寒假目標可逐步往 22.5kg 推進）。",
-                breathing: "慢放吸氣，推起吐氣。",
-                avoid: "椅背不超過 45 度，手腕保持中立。"
-              }
-            },
-            {
-              id: "m_b3",
-              code: "B3",
-              name: "胸托划船機／坐姿滑輪划船",
-              sets: 4,
-              reps: 10,
-              weight: 45,
-              bodyweight: false,
-              restSec: 90,
-              cueDetails: {
-                setup: "胸口緊貼靠墊挺胸，先沉肩。",
-                execution: "手肘往身後口袋拉，頂點夾背停 1 秒（40kg 已滿，寒假進階 45kg 目標 8–10 下）。",
-                breathing: "後拉吐氣，前放吸氣。",
-                avoid: "切忌聳肩或後仰甩動。"
-              }
-            },
-            {
-              id: "m_b4",
-              code: "B4",
-              name: "引體向上／高位下拉",
-              sets: 3,
-              reps: 8,
-              weight: 17.5,
-              bodyweight: false,
-              restSec: 90,
-              cueDetails: {
-                setup: "略寬於肩正握橫槓，先做肩胛下壓。",
-                execution: "手肘垂直往下壓拉至鎖骨上方，再慢放伸直。",
-                breathing: "下拉吐氣，回放吸氣。",
-                avoid: "下巴不刻意前伸。"
-              }
-            },
-            {
-              id: "m_b5a",
-              code: "B5a",
-              name: "啞鈴過頂三頭伸展（超級組，接 B5b 休 20s）",
-              sets: 3,
-              reps: 12,
-              weight: 12.5,
-              bodyweight: false,
-              restSec: 20,
-              cueDetails: {
-                setup: "雙手合握一顆啞鈴高舉過頭（建議單顆 10–12.5 kg，或單手各 5–6 kg），手肘朝正前方夾緊。",
-                execution: "吸氣慢放讓啞鈴落到後腦勺後方，感受三頭肌拉長後吐氣向上推直；做完休 20 秒直衝 B5b。",
-                breathing: "下放吸氣，推起吐氣。",
-                avoid: "手肘不大幅外開、不拱腰。"
-              }
-            },
-            {
-              id: "m_b5b",
-              code: "B5b",
-              name: "啞鈴二頭彎舉（超級組，左先右後不休・左 4／右 3）",
-              sets: 4,
-              reps: 12,
-              weight: 5,
-              bodyweight: false,
-              restSec: 75,
-              unilateralLeftExtra: true,
-              leftSets: 4,
-              rightSets: 3,
-              setLabels: buildInterleavedLabels(4, 3),
-              cueDetails: {
-                setup: "站姿或坐姿，每手 5–7.5 kg，大臂貼穩身側、掌心朝上，左手（弱側）先做。",
-                execution: "左手做完直接換右手（不組間休息），組間休 60–90 秒重複 3 輪；最後單獨補做左手第 4 組。",
-                breathing: "向上吐氣，下放吸氣。",
-                avoid: "手腕打直，身體不前後晃動借力。"
-              }
-            },
-            {
-              id: "m_b6",
-              code: "B6",
-              name: "跪姿滑輪捲腹",
-              sets: 3,
-              reps: 12,
-              weight: 20,
-              bodyweight: false,
-              restSec: 60,
-              cueDetails: {
-                setup: "跪姿抓繩索固定於耳側，臀部角度固定。",
-                execution: "把胸口往下捲向肚臍（17.5kg 已滿，寒假進階 20–22.5kg 目標 12–15 下）。",
-                breathing: "下捲用力吐氣，回放吸氣。",
-                avoid: "屁股不往後坐向腳跟。"
-              }
-            }
-          ],
-          cooldown: liftUpperCool
+            { id: "m_b1", code: "B1", name: "地雷管單臂旋轉推舉（不跳躍換腳）", sets: 4, reps: 6, weight: 15, bodyweight: false, unilateralSymmetric: true, leftSets: 4, rightSets: 4, setLabels: buildInterleavedLabels(4, 4), restSec: 90, cueDetails: { setup: "前後弓箭步或寬站姿，雙腳踩實不跳躍換腳；左手（弱側）先做。", execution: "後腳蹬地、快速轉動髖關節與胸椎將槓鈴爆發推出。", breathing: "推出短吐氣，收回吸氣。", avoid: "不跳躍換腳、不單用手臂硬推。" } },
+            { id: "m_b2", code: "B2", name: "上斜啞鈴臥推（30 度）", sets: 4, reps: 8, weight: 20, bodyweight: false, restSec: 90, cueDetails: { setup: "椅背調 30 度，肩胛後收下沉。", execution: "慢放至上胸外側，頂端推至視線正上方。", breathing: "慢放吸氣，推起吐氣。", avoid: "椅背不超過 45 度。" } },
+            { id: "m_b3", code: "B3", name: "胸托划船機／坐姿滑輪划船", sets: 4, reps: 10, weight: 45, bodyweight: false, restSec: 90, cueDetails: { setup: "胸口緊貼靠墊挺胸，先沉肩。", execution: "手肘往身後口袋拉，頂點夾背停 1 秒。", breathing: "後拉吐氣，前放吸氣。", avoid: "不聳肩後仰甩動。" } },
+            { id: "m_b4", code: "B4", name: "引體向上／高位下拉", sets: 3, reps: 8, weight: 17.5, bodyweight: false, restSec: 90, cueDetails: { setup: "略寬於肩正握橫槓，先沉肩。", execution: "手肘垂直往下壓拉至鎖骨上方，再慢放。", breathing: "下拉吐氣，回放吸氣。", avoid: "下巴不刻意前伸。" } },
+            { id: "m_b5a", code: "B5a", name: "啞鈴過頂三頭伸展（超級組，接 B5b 休 20s）", sets: 3, reps: 12, weight: 12.5, bodyweight: false, restSec: 20, cueDetails: { setup: "雙手合握一顆啞鈴高舉過頭，手肘朝前。", execution: "慢放至後腦勺後方再推直；做完休 20s 直衝 B5b。", breathing: "下放吸氣，推起吐氣。", avoid: "手肘不大幅外開。" } },
+            { id: "m_b5b", code: "B5b", name: "啞鈴二頭彎舉（左先右後不休・左 4／右 3）", sets: 4, reps: 12, weight: 5, bodyweight: false, restSec: 75, unilateralLeftExtra: true, leftSets: 4, rightSets: 3, setLabels: buildInterleavedLabels(4, 3), cueDetails: { setup: "大臂貼穩身側、掌心朝上，左手（弱側）先做。", execution: "左手做完直接換右手不組間休息，重複 3 輪後單獨補左手第 4 組。", breathing: "向上吐氣，下放吸氣。", avoid: "身體不前後晃動借力。" } },
+            { id: "m_b6", code: "B6", name: "跪姿滑輪捲腹", sets: 3, reps: 12, weight: 20, bodyweight: false, restSec: 60, cueDetails: { setup: "跪姿抓繩索固定於耳側。", execution: "把胸口往下捲向肚臍。", breathing: "下捲吐氣，回放吸氣。", avoid: "屁股不往後坐向腳跟。" } }
+          ], cooldown: liftUpperCool
         };
       }
-
-      /* === 重訓 C（肩臂核心＋輕量彈性喚醒） === */
       if (dayKey === "liftC") {
         return {
-          planVersion: PLAN_VERSION,
-          isBallDayOnlyCool: false,
-          warmup: upperWarm,
+          planVersion: PLAN_VERSION, isBallDayOnlyCool: false, warmup: upperWarm,
           main: [
-            {
-              id: "m_c1", code: "C1", name: "原地腳踝小跳（Pogo Jumps）",
-              sets: 3, reps: 20, weight: 0, bodyweight: true, sec: 20, restSec: 60,
-              cueDetails: {
-                setup: "雙腳微開、核心挺直。",
-                execution: "前腳掌彈性快速彈跳 20 秒，膝蓋微彎鎖定腳踝剛性。",
-                breathing: "自然短促呼吸。",
-                avoid: "腳跟不重摔。"
-              }
-            },
-            {
-              id: "m_c3a", code: "C3a", name: "啞鈴側平舉（超級組，接 C3b 休 20s）",
-              sets: 4, reps: 12, weight: 8, bodyweight: false, restSec: 20,
-              cueDetails: {
-                setup: "微前傾，啞鈴置於身側。",
-                execution: "往斜前側平舉至與肩同高，慢放回。",
-                breathing: "舉起吐氣，下放吸氣。",
-                avoid: "不聳肩甩動。"
-              }
-            },
-            {
-              id: "m_c3b", code: "C3b", name: "臉拉 Face Pull（超級組）",
-              sets: 4, reps: 15, weight: 15, bodyweight: false, restSec: 60,
-              cueDetails: {
-                setup: "繩索調至額頭高度。",
-                execution: "拉向額頭並做外旋停頓 1 秒。",
-                breathing: "後拉吐氣，回放吸氣。",
-                avoid: "不後仰借力。"
-              }
-            },
-            {
-              id: "m_c4a", code: "C4a", name: "啞鈴槌式彎舉（超級組・左 4／右 3）",
-              sets: 4, reps: 10, weight: 12, bodyweight: false, restSec: 20,
-              unilateralLeftExtra: true, leftSets: 4, rightSets: 3,
-              setLabels: buildInterleavedLabels(4, 3),
-              cueDetails: {
-                setup: "掌心相對中立握，左手（弱側）先做。",
-                execution: "穩定上彎練肱肌與前臂，左多 1 組。",
-                breathing: "上彎吐氣，慢放吸氣。",
-                avoid: "手肘不往前大幅偏移。"
-              }
-            },
-            {
-              id: "m_c4b", code: "C4b", name: "仰臥啞鈴三頭伸展（Skull Crusher）",
-              sets: 3, reps: 12, weight: 10, bodyweight: false, restSec: 60,
-              cueDetails: {
-                setup: "平躺持啞鈴，手臂微向後傾。",
-                execution: "彎肘慢放至頭頂兩側，再推直回起點。",
-                breathing: "下放吸氣，推起吐氣。",
-                avoid: "手肘不大幅外開。"
-              }
-            },
-            {
-              id: "m_c5", code: "C5", name: "健腹輪",
-              sets: 3, reps: 10, weight: 0, bodyweight: true, restSec: 60,
-              cueDetails: {
-                setup: "跪姿骨盆微後傾收緊核心。",
-                execution: "向前滾動至核心能控制的最大距離再拉回。",
-                breathing: "前推吸氣，拉回吐氣。",
-                avoid: "絕對不塌下背。"
-              }
-            }
-          ],
-          cooldown: liftUpperCool
+            { id: "m_c1", code: "C1", name: "原地腳踝小跳（Pogo Jumps）", sets: 3, reps: 20, weight: 0, bodyweight: true, sec: 20, restSec: 60, cueDetails: { setup: "雙腳微開、核心挺直。", execution: "前腳掌彈性快速彈跳 20 秒，鎖定腳踝剛性。", breathing: "自然短促呼吸。", avoid: "腳跟不重摔。" } },
+            { id: "m_c3a", code: "C3a", name: "啞鈴側平舉（超級組，接 C3b 休 20s）", sets: 4, reps: 12, weight: 8, bodyweight: false, restSec: 20, cueDetails: { setup: "微前傾，啞鈴置於身側。", execution: "往斜前側平舉至與肩同高，慢放回。", breathing: "舉起吐氣，下放吸氣。", avoid: "不聳肩甩動。" } },
+            { id: "m_c3b", code: "C3b", name: "臉拉 Face Pull（超級組）", sets: 4, reps: 15, weight: 15, bodyweight: false, restSec: 60, cueDetails: { setup: "繩索調至額頭高度。", execution: "拉向額頭並做外旋停頓 1 秒。", breathing: "後拉吐氣，回放吸氣。", avoid: "不後仰借力。" } },
+            { id: "m_c4a", code: "C4a", name: "啞鈴槌式彎舉（超級組・左 4／右 3）", sets: 4, reps: 10, weight: 12, bodyweight: false, restSec: 20, unilateralLeftExtra: true, leftSets: 4, rightSets: 3, setLabels: buildInterleavedLabels(4, 3), cueDetails: { setup: "掌心相對中立握，左手（弱側）先做。", execution: "穩定上彎練肱肌與前臂，左多 1 組。", breathing: "上彎吐氣，慢放吸氣。", avoid: "手肘不往前大幅偏移。" } },
+            { id: "m_c4b", code: "C4b", name: "仰臥啞鈴三頭伸展（Skull Crusher）", sets: 3, reps: 12, weight: 10, bodyweight: false, restSec: 60, cueDetails: { setup: "平躺持啞鈴，手臂微向後傾。", execution: "彎肘慢放至頭頂兩側，再推直回起點。", breathing: "下放吸氣，推起吐氣。", avoid: "手肘不大幅外開。" } },
+            { id: "m_c5", code: "C5", name: "健腹輪", sets: 3, reps: 10, weight: 0, bodyweight: true, restSec: 60, cueDetails: { setup: "跪姿骨盆微後傾收緊核心。", execution: "向前滾動至核心能控制的最大距離再拉回。", breathing: "前推吸氣，拉回吐氣。", avoid: "絕對不塌下背。" } }
+          ], cooldown: liftUpperCool
         };
       }
-
-      /* === 增強式 PLYO === */
       if (dayKey === "plyo") {
         return {
-          planVersion: PLAN_VERSION,
-          isBallDayOnlyCool: false,
-          warmup: lowerWarm,
+          planVersion: PLAN_VERSION, isBallDayOnlyCool: false, warmup: lowerWarm,
           main: [
-            {
-              id: "m_p1", code: "PLYO 1", name: "低箱跳深（Depth Jump・20–30cm 軟箱）",
-              sets: 4, reps: 5, weight: 0, bodyweight: true, restSec: 120,
-              cueDetails: {
-                setup: "站在 20–30cm 軟箱邊緣。",
-                execution: "往前走下，前腳掌先觸地 → 折髖微蹲吸震 → 牙關放鬆不聳肩，最短觸地時間垂直彈起。",
-                breathing: "起跳吐氣。",
-                avoid: "不可重砸腳跟震到頭。"
-              }
-            },
-            {
-              id: "m_p2", code: "PLYO 2", name: "連續雙腳向前跳（沒空間改原地連續跳）",
-              sets: 3, reps: 5, weight: 0, bodyweight: true, restSec: 90,
-              cueDetails: {
-                setup: "草皮區雙腳與肩同寬。",
-                execution: "落地瞬間腳踝剛性鎖住、不蹲太深就連續彈出 5 跳。",
-                breathing: "節奏短吐氣。",
-                avoid: "膝蓋不內夾。"
-              }
-            },
-            {
-              id: "m_p3", code: "PLYO 3", name: "單腳側向推進跳定格（左 4／右 3）",
-              sets: 4, reps: 4, weight: 0, bodyweight: true, restSec: 75,
-              unilateralLeftExtra: true, leftSets: 4, rightSets: 3,
-              setLabels: buildInterleavedLabels(4, 3),
-              cueDetails: {
-                setup: "左腳先做（修補 23% 單側落地失衡）。",
-                execution: "橫向跳出後單腳微蹲定格 3 秒完全不晃。",
-                breathing: "落地吐氣鎖核心。",
-                avoid: "落地不歪斜晃動。"
-              }
-            }
-          ],
-          cooldown: liftLowerCool
+            { id: "m_p1", code: "PLYO 1", name: "低箱跳深（Depth Jump・20–30cm 軟箱）", sets: 4, reps: 5, weight: 0, bodyweight: true, restSec: 120, cueDetails: { setup: "站在 20–30cm 軟箱邊緣。", execution: "往前走下，前腳掌先觸地 → 折髖微蹲吸震 → 牙關放鬆不聳肩，最短觸地時間垂直彈起。", breathing: "起跳吐氣。", avoid: "不可重砸腳跟震到頭。" } },
+            { id: "m_p2", code: "PLYO 2", name: "連續雙腳向前跳（沒空間改原地連續跳）", sets: 3, reps: 5, weight: 0, bodyweight: true, restSec: 90, cueDetails: { setup: "草皮區雙腳與肩同寬。", execution: "落地瞬間腳踝剛性鎖住、不蹲太深就連續彈出 5 跳。", breathing: "節奏短吐氣。", avoid: "膝蓋不內夾。" } },
+            { id: "m_p3", code: "PLYO 3", name: "單腳側向推進跳定格（左 4／右 3）", sets: 4, reps: 4, weight: 0, bodyweight: true, restSec: 75, unilateralLeftExtra: true, leftSets: 4, rightSets: 3, setLabels: buildInterleavedLabels(4, 3), cueDetails: { setup: "左腳先做（修補 23% 單側落地失衡）。", execution: "橫向跳出後單腳微蹲定格 3 秒完全不晃。", breathing: "落地吐氣鎖核心。", avoid: "落地不歪斜晃動。" } }
+          ], cooldown: liftLowerCool
         };
       }
-
-      /* === 打球日（只留收操） === */
       if (dayKey === "ball") {
-        return {
-          planVersion: PLAN_VERSION,
-          isBallDayOnlyCool: true,
-          warmup: [],
-          main: [],
-          cooldown: liftLowerCool
-        };
+        return { planVersion: PLAN_VERSION, isBallDayOnlyCool: true, warmup: [], main: [], cooldown: liftLowerCool };
       }
-
-      /* === 完全休息日 === */
       return {
-        planVersion: PLAN_VERSION,
-        isBallDayOnlyCool: true,
-        warmup: [],
-        main: [],
+        planVersion: PLAN_VERSION, isBallDayOnlyCool: true, warmup: [], main: [],
         cooldown: [
-          {
-            id: "r_open", name: "側躺胸椎開書式伸展", meta: "左 1 組 8 下 / 右 1 組 8 下",
-            sets: 2, setLabels: ["左1", "右1"], sec: 45,
-            cueDetails: { setup: "側躺屈膝 90 度。", execution: "上方手臂畫弧打開胸口停留深呼吸。", breathing: "開胸長吐氣。", avoid: "膝蓋不離開地面。" }
-          },
+          { id: "r_open", name: "側躺胸椎開書式伸展", meta: "左 1 組 8 下 / 右 1 組 8 下", sets: 2, setLabels: ["左1", "右1"], sec: 45, cueDetails: { setup: "側躺屈膝 90 度。", execution: "上方手臂畫弧打開胸口停留深呼吸。", breathing: "開胸長吐氣。", avoid: "膝蓋不離開地面。" } },
           ...liftLowerCool
         ]
       };
@@ -1187,8 +833,9 @@
       xp: 3776,
       bodyWeight: 69.3,
       bodyFat: 16.8,
-      weightLogs: [{ date: "2026-12-05", weight: 69.4 }, { date: "2026-12-23", weight: 69.3 }],
+      weightLogs: [{ date: "2026-10-12", weight: 69.4, bf: 16.8 }, { date: "2026-12-23", weight: 69.3, bf: 16.8 }],
       gasUrl: DEFAULT_GAS_URL,
+      geminiKey: "",
       quickFoods: [
         { id: "def_1", name: "烤雞腿排便當", kcal: 800, pro: 38, carb: 80, fat: 31 },
         { id: "def_2", name: "日式燒肉飯（不淋汁）", kcal: 710, pro: 28, carb: 85, fat: 24 },
@@ -1200,23 +847,11 @@
         { id: "def_8", name: "御飯糰 1顆", kcal: 230, pro: 6, carb: 38, fat: 5 }
       ],
       baselines: {
-        "A1": "4×5 @ 80kg",
-        "A2": "左4/右3×8 @ 60kg",
-        "A3": "3×8 @ 20kg",
-        "A4": "3×12 @ 徒手",
-        "B1": "左4/右4×6 @ 15kg",
-        "B2": "4×8 @ 20-30kg",
-        "B3": "4×10 @ 45kg",
-        "B4": "3×8 @ 17.5kg",
-        "B5a": "3×12 @ 12.5kg(啞鈴)",
-        "B5b": "左4/右3×12 @ 5-7.5kg(啞鈴)",
-        "B6": "3×12 @ 20kg",
-        "C1": "3×20s @ 徒手",
-        "C3a": "4×12 @ 8kg",
-        "C3b": "4×15 @ 15kg",
-        "C4a": "左4/右3×10 @ 12kg",
-        "C4b": "3×12 @ 10kg",
-        "C5": "3×10 @ 徒手"
+        "A1": "4×5 @ 80kg", "A2": "左4/右3×8 @ 60kg", "A3": "3×8 @ 20kg", "A4": "3×12 @ 徒手",
+        "B1": "左4/右4×6 @ 15kg", "B2": "4×8 @ 20-30kg", "B3": "4×10 @ 45kg", "B4": "3×8 @ 17.5kg",
+        "B5a": "3×12 @ 12.5kg(啞鈴)", "B5b": "左4/右3×12 @ 5-7.5kg(啞鈴)", "B6": "3×12 @ 20kg",
+        "C1": "3×20s @ 徒手", "C3a": "4×12 @ 8kg", "C3b": "4×15 @ 15kg",
+        "C4a": "左4/右3×10 @ 12kg", "C4b": "3×12 @ 10kg", "C5": "3×10 @ 徒手"
       },
       recordsByDate: {}
     };
@@ -1226,6 +861,8 @@
     let timerEndMs = 0;
     let globalWakeLock = null;
     let globalWakeEnabled = true;
+    let pendingAIMeal = null;
+    let pendingFoodImgBase64 = "";
 
     function loadState() {
       try {
@@ -1234,7 +871,8 @@
           const parsed = JSON.parse(raw);
           return Object.assign({}, DEFAULT_STATE, parsed, {
             baselines: Object.assign({}, DEFAULT_STATE.baselines, parsed.baselines || {}),
-            recordsByDate: parsed.recordsByDate || {}
+            recordsByDate: parsed.recordsByDate || {},
+            weightLogs: Array.isArray(parsed.weightLogs) && parsed.weightLogs.length ? parsed.weightLogs : DEFAULT_STATE.weightLogs
           });
         }
       } catch (e) {}
@@ -1250,19 +888,15 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window._toastT);
-      window._toastT = setTimeout(() => el.classList.add("hidden"), 2200);
+      window._toastT = setTimeout(() => el.classList.add("hidden"), 2300);
     }
 
     function getRecord(dateStr) {
       if (!state.recordsByDate[dateStr]) {
         const defKey = getDefaultModuleForDate(dateStr);
         state.recordsByDate[dateStr] = {
-          dayKey: defKey,
-          plan: buildDayPlan(defKey, state.outdoorMode),
-          setLogs: {},
-          meals: [],
-          water: 0,
-          creatine: false
+          dayKey: defKey, plan: buildDayPlan(defKey, state.outdoorMode),
+          setLogs: {}, meals: [], water: 0, creatine: false
         };
       }
       const rec = state.recordsByDate[dateStr];
@@ -1324,8 +958,7 @@
 
     function cycleTheme() {
       const order = ["dark", "warm", "light"];
-      const idx = (order.indexOf(state.theme || "dark") + 1) % order.length;
-      state.theme = order[idx];
+      state.theme = order[(order.indexOf(state.theme || "dark") + 1) % order.length];
       applyTheme();
       saveState();
     }
@@ -1346,13 +979,7 @@
       renderAll();
     }
 
-    function onChangeDate(val) {
-      if (!val) return;
-      state.selectedDate = val;
-      saveState();
-      renderAll();
-    }
-
+    function onChangeDate(val) { if (!val) return; state.selectedDate = val; saveState(); renderAll(); }
     function shiftDate(delta) {
       const p = state.selectedDate.split("-").map(Number);
       const d = new Date(p[0], p[1] - 1, p[2] + delta);
@@ -1368,8 +995,7 @@
         '<div><strong>設定：</strong>' + c.setup + '</div>' +
         '<div><strong>執行：</strong>' + c.execution + '</div>' +
         '<div><strong>呼吸：</strong>' + c.breathing + '</div>' +
-        '<div><strong>避免：</strong>' + c.avoid + '</div>' +
-      '</div>';
+        '<div><strong>避免：</strong>' + c.avoid + '</div></div>';
     }
 
     function renderSimpleList(list, elId, badgeId, section) {
@@ -1383,21 +1009,13 @@
           const lbl = (item.setLabels && item.setLabels[i]) ? item.setLabels[i] : ("第" + (i + 1) + "組");
           return '<button class="set-dot ' + (v ? "done" : "") + '" onclick="toggleSet(\'' + section + '\',\'' + item.id + '\',' + i + ',0)">' + (v ? "✓ " : "") + lbl + '</button>';
         }).join("");
-        return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
-          '<div class="item-top">' +
-            '<button class="check-circle ' + (allDone ? "checked" : "") + '" onclick="toggleAllSets(\'' + section + '\',\'' + item.id + '\',0)">' + (allDone ? "✓" : "") + '</button>' +
-            '<div style="flex:1;">' +
-              '<div class="item-name">' + item.name + '</div>' +
-              '<div class="item-meta">' + (item.meta || "") + '</div>' +
-            '</div>' +
-            '<div style="display:flex;gap:5px;">' +
-              (item.sec ? '<button class="mini-btn timer-btn" onclick="startCountdown(' + item.sec + ',\'' + item.name + '\')">⏱ ' + item.sec + 's</button>' : '') +
-              '<button class="mini-btn" onclick="document.getElementById(\'cue_' + item.id + '\').classList.toggle(\'hidden\')">要領</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="set-dots">' + dots + '</div>' +
-          renderCueHtml(item) +
-        '</div>';
+        return '<div class="item-row ' + (allDone ? "done" : "") + '"><div class="item-top">' +
+          '<button class="check-circle ' + (allDone ? "checked" : "") + '" onclick="toggleAllSets(\'' + section + '\',\'' + item.id + '\',0)">' + (allDone ? "✓" : "") + '</button>' +
+          '<div style="flex:1;"><div class="item-name">' + item.name + '</div><div class="item-meta">' + (item.meta || "") + '</div></div>' +
+          '<div style="display:flex;gap:5px;">' +
+          (item.sec ? '<button class="mini-btn timer-btn" onclick="startCountdown(' + item.sec + ',\'' + item.name + '\')">⏱ ' + item.sec + 's</button>' : '') +
+          '<button class="mini-btn" onclick="document.getElementById(\'cue_' + item.id + '\').classList.toggle(\'hidden\')">要領</button></div></div>' +
+          '<div class="set-dots">' + dots + '</div>' + renderCueHtml(item) + '</div>';
       }).join("");
       document.getElementById(badgeId).textContent = doneCnt + "/" + list.length;
     }
@@ -1415,27 +1033,19 @@
           const lbl = (item.setLabels && item.setLabels[i]) ? item.setLabels[i] : ("第" + (i + 1) + "組");
           return '<button class="set-dot ' + (v ? "done" : "") + '" onclick="toggleSet(\'main\',\'' + item.id + '\',' + i + ',' + (item.restSec || 90) + ')">' + (v ? "✓ " : "") + lbl + '</button>';
         }).join("");
-        return '<div class="item-row ' + (allDone ? "done" : "") + '">' +
-          '<div class="item-top">' +
-            '<button class="check-circle ' + (allDone ? "checked" : "") + '" onclick="toggleAllSets(\'main\',\'' + item.id + '\',' + (item.restSec || 90) + ')">' + (allDone ? "✓" : "") + '</button>' +
-            '<div style="flex:1;">' +
-              '<div class="item-name"><span class="code-tag">' + item.code + '</span>' + item.name + '</div>' +
-              '<div class="item-meta">設定：' + getItemSetsDesc(item) + ' × ' + item.reps + (item.sec ? '秒' : '下') + ' ｜ ' + wLabel + '（休 ' + (item.restSec || 90) + 's）</div>' +
-              '<div class="item-meta">基準：' + baseText + '</div>' +
-            '</div>' +
-            '<div style="display:flex;gap:5px;">' +
-              (item.sec ? '<button class="mini-btn timer-btn" onclick="startCountdown(' + item.sec + ',\'' + item.code + '\')">⏱ ' + item.sec + 's</button>' : '') +
-              '<button class="mini-btn" onclick="document.getElementById(\'cue_' + item.id + '\').classList.toggle(\'hidden\')">要領</button>' +
-            '</div>' +
-          '</div>' +
+        return '<div class="item-row ' + (allDone ? "done" : "") + '"><div class="item-top">' +
+          '<button class="check-circle ' + (allDone ? "checked" : "") + '" onclick="toggleAllSets(\'main\',\'' + item.id + '\',' + (item.restSec || 90) + ')">' + (allDone ? "✓" : "") + '</button>' +
+          '<div style="flex:1;"><div class="item-name"><span class="code-tag">' + item.code + '</span>' + item.name + '</div>' +
+          '<div class="item-meta">設定：' + getItemSetsDesc(item) + ' × ' + item.reps + (item.sec ? '秒' : '下') + ' ｜ ' + wLabel + '（休 ' + (item.restSec || 90) + 's）</div>' +
+          '<div class="item-meta">基準：' + baseText + '</div></div>' +
+          '<div style="display:flex;gap:5px;">' +
+          (item.sec ? '<button class="mini-btn timer-btn" onclick="startCountdown(' + item.sec + ',\'' + item.code + '\')">⏱ ' + item.sec + 's</button>' : '') +
+          '<button class="mini-btn" onclick="document.getElementById(\'cue_' + item.id + '\').classList.toggle(\'hidden\')">要領</button></div></div>' +
           '<div class="stepper">' +
-            '<span class="step-group">重量 <button onclick="adjItem(\'' + item.id + '\',\'weight\',-2.5)">-</button><strong>' + (item.bodyweight ? '徒手' : item.weight + 'kg') + '</strong><button onclick="adjItem(\'' + item.id + '\',\'weight\',2.5)">+</button></span>' +
-            '<span class="step-group">次數 <button onclick="adjItem(\'' + item.id + '\',\'reps\',-1)">-</button><strong>' + item.reps + '</strong><button onclick="adjItem(\'' + item.id + '\',\'reps\',1)">+</button></span>' +
-            '<button class="mini-btn" onclick="adjItem(\'' + item.id + '\',\'bw\',0)">' + (item.bodyweight ? '改負重' : '改徒手') + '</button>' +
-          '</div>' +
-          '<div class="set-dots">' + dots + '</div>' +
-          renderCueHtml(item) +
-        '</div>';
+          '<span class="step-group">重量 <button onclick="adjItem(\'' + item.id + '\',\'weight\',-2.5)">-</button><strong>' + (item.bodyweight ? '徒手' : item.weight + 'kg') + '</strong><button onclick="adjItem(\'' + item.id + '\',\'weight\',2.5)">+</button></span>' +
+          '<span class="step-group">次數 <button onclick="adjItem(\'' + item.id + '\',\'reps\',-1)">-</button><strong>' + item.reps + '</strong><button onclick="adjItem(\'' + item.id + '\',\'reps\',1)">+</button></span>' +
+          '<button class="mini-btn" onclick="adjItem(\'' + item.id + '\',\'bw\',0)">' + (item.bodyweight ? '改負重' : '改徒手') + '</button></div>' +
+          '<div class="set-dots">' + dots + '</div>' + renderCueHtml(item) + '</div>';
       }).join("");
       document.getElementById("mainBadge").textContent = doneCnt + "/" + list.length;
     }
@@ -1473,15 +1083,9 @@
       const rec = getRecord(state.selectedDate);
       const item = (rec.plan.main || []).find(x => x.id === id);
       if (!item) return;
-      if (field === "weight") {
-        item.bodyweight = false;
-        item.weight = Math.max(0, Math.round(((item.weight || 0) + delta) * 10) / 10);
-      } else if (field === "reps") {
-        item.reps = Math.max(1, (item.reps || 1) + delta);
-      } else if (field === "bw") {
-        item.bodyweight = !item.bodyweight;
-        if (item.bodyweight) item.weight = 0;
-      }
+      if (field === "weight") { item.bodyweight = false; item.weight = Math.max(0, Math.round(((item.weight || 0) + delta) * 10) / 10); }
+      else if (field === "reps") { item.reps = Math.max(1, (item.reps || 1) + delta); }
+      else if (field === "bw") { item.bodyweight = !item.bodyweight; if (item.bodyweight) item.weight = 0; }
       saveState();
       renderAll();
     }
@@ -1504,7 +1108,7 @@
       showToast("已更新 " + code);
     }
 
-    /* Diet */
+    /* Diet & AI Food Analyzer */
     function getDietTargets(rec) {
       const mod = normalizeModuleKey(rec.dayKey);
       if (mod === "rest") return { label: "低碳休息日", kcal: 1900, pro: 150, carb: 130, fat: 65, water: state.poorSleep ? 3300 : 3000 };
@@ -1512,12 +1116,130 @@
       return { label: "訓練／打球日", kcal: 2400, pro: 150, carb: 250, fat: 65, water: state.poorSleep ? 3300 : 3000 };
     }
 
+    function handleFoodImage(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingFoodImgBase64 = reader.result;
+        document.getElementById("aiPreviewImg").src = pendingFoodImgBase64;
+        document.getElementById("aiPreviewWrap").classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearFoodImage() {
+      pendingFoodImgBase64 = "";
+      document.getElementById("aiFoodFile").value = "";
+      document.getElementById("aiPreviewWrap").classList.add("hidden");
+    }
+
+    function buildCoachTip(est, rec) {
+      const t = getDietTargets(rec);
+      const tot = (rec.meals || []).reduce((a, m) => ({ kcal: a.kcal + m.kcal, pro: a.pro + m.pro, carb: a.carb + m.carb, fat: a.fat + m.fat }), { kcal: 0, pro: 0, carb: 0, fat: 0 });
+      const tips = [];
+      if (tot.fat + est.fat > t.fat) {
+        tips.push("脂肪將超標（" + Math.round(tot.fat + est.fat) + "/" + t.fat + "g）：建議去雞皮、醬汁減半或避開油炸／滷汁底飯。");
+      } else {
+        tips.push("脂肪控制良好，剩餘約 " + Math.round(t.fat - tot.fat - est.fat) + "g。");
+      }
+      if (est.pro < 20 && tot.pro + est.pro < t.pro) {
+        tips.push("這餐蛋白質偏低（" + est.pro + "g），建議加搭無糖豆漿、茶葉蛋或乳清守住肌肉。");
+      }
+      if (tot.kcal + est.kcal > t.kcal) {
+        tips.push("加上這餐熱量會超過今日目標 " + Math.round(tot.kcal + est.kcal - t.kcal) + " kcal，可考慮飯少或分次吃。");
+      }
+      return "💡 教練建議：" + tips.join(" ");
+    }
+
+    function localEstimateFood(text) {
+      const s = (text || "").toLowerCase();
+      let name = text.trim() || "外食餐點照片估算";
+      let kcal = 520, pro = 28, carb = 55, fat = 18;
+      if (/便當|雞腿/.test(s)) { kcal = 780; pro = 36; carb = 82; fat = 30; }
+      else if (/燒肉/.test(s)) { kcal = 710; pro = 28; carb = 85; fat = 24; }
+      else if (/雞胸/.test(s)) { kcal = 145; pro = 26; carb = 1; fat = 3; }
+      else if (/乳清/.test(s)) { kcal = 120; pro = 26; carb = 3; fat = 1; }
+      else if (/豆漿/.test(s)) { kcal = 180; pro = 16; carb = 8; fat = 8; }
+      else if (/蛋/.test(s) && s.length <= 6) { kcal = 75; pro = 7; carb = 1; fat = 5; }
+      else if (/壽司/.test(s)) { kcal = 560; pro = 26; carb = 75; fat = 14; }
+      else if (/麵|水餃/.test(s)) { kcal = 680; pro = 22; carb = 80; fat = 26; }
+      if (/去皮|不淋汁|少油/.test(s)) { kcal -= 120; fat = Math.max(2, fat - 12); }
+      if (/飯少/.test(s)) { kcal -= 100; carb = Math.max(5, carb - 22); }
+      if (/加蛋/.test(s)) { kcal += 75; pro += 7; fat += 5; }
+      return { name, kcal: Math.max(0, kcal), pro, carb, fat };
+    }
+
+    async function analyzeFoodAI() {
+      const text = document.getElementById("aiFoodText").value.trim();
+      if (!text && !pendingFoodImgBase64) { showToast("請先輸入食物名稱或選擇照片"); return; }
+      const btn = document.getElementById("aiAnalyzeBtn");
+      btn.textContent = "⏳ 分析中...";
+      btn.disabled = true;
+
+      const rec = getRecord(state.selectedDate);
+      let est = null;
+      const key = (state.geminiKey || "").trim();
+
+      if (key) {
+        try {
+          const parts = [{ text: "請估算這份餐點的營養素，嚴格只回傳一行 JSON，不要有 markdown：{\"name\":\"餐點名\",\"kcal\":數字,\"pro\":數字,\"carb\":數字,\"fat\":數字,\"tip\":\"簡短台灣外食減脂教練建議\"}。餐點描述：" + (text || "請辨識圖片餐點") }];
+          if (pendingFoodImgBase64) {
+            const b64 = pendingFoodImgBase64.split(",")[1];
+            const mime = (pendingFoodImgBase64.match(/^data:(.*?);/) || [])[1] || "image/jpeg";
+            parts.push({ inline_data: { mime_type: mime, data: b64 } });
+          }
+          const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(key), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
+          const data = await resp.json();
+          const rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const m = rawOut.match(/\{[\s\S]*\}/);
+          if (m) {
+            const j = JSON.parse(m[0]);
+            est = { name: j.name || text || "AI 辨識餐點", kcal: Number(j.kcal) || 0, pro: Number(j.pro) || 0, carb: Number(j.carb) || 0, fat: Number(j.fat) || 0, customTip: j.tip || "" };
+          }
+        } catch (e) {
+          showToast("API 呼叫失敗，已改用本地估算");
+        }
+      }
+
+      if (!est) est = localEstimateFood(text);
+      const tip = est.customTip ? ("💡 教練建議：" + est.customTip) : buildCoachTip(est, rec);
+      pendingAIMeal = est;
+
+      document.getElementById("aiResName").textContent = est.name;
+      document.getElementById("aiResKcal").textContent = Math.round(est.kcal);
+      document.getElementById("aiResPro").textContent = Math.round(est.pro) + "g";
+      document.getElementById("aiResCarb").textContent = Math.round(est.carb) + "g";
+      document.getElementById("aiResFat").textContent = Math.round(est.fat) + "g";
+      document.getElementById("aiResCoach").textContent = tip;
+      document.getElementById("aiResultBox").classList.remove("hidden");
+
+      btn.textContent = "🔍 分析食物與取得教練建議";
+      btn.disabled = false;
+    }
+
+    function confirmAddAIMeal() {
+      if (!pendingAIMeal) return;
+      addMeal(pendingAIMeal.name, pendingAIMeal.kcal, pendingAIMeal.pro, pendingAIMeal.carb, pendingAIMeal.fat);
+      pendingAIMeal = null;
+      document.getElementById("aiResultBox").classList.add("hidden");
+      document.getElementById("aiFoodText").value = "";
+      clearFoodImage();
+    }
+
+    function dismissAIResult() {
+      pendingAIMeal = null;
+      document.getElementById("aiResultBox").classList.add("hidden");
+    }
+
     function addMeal(name, kcal, pro, carb, fat) {
       const rec = getRecord(state.selectedDate);
       rec.meals.push({ id: "m_" + Date.now(), name, kcal: Number(kcal) || 0, pro: Number(pro) || 0, carb: Number(carb) || 0, fat: Number(fat) || 0 });
-      if (/乳清|肌酸|蛋白/.test(name)) {
-        document.getElementById("waterAskBox").classList.remove("hidden");
-      }
+      if (/乳清|肌酸|蛋白/.test(name)) document.getElementById("waterAskBox").classList.remove("hidden");
       saveState();
       renderAll();
       showToast("已加入：" + name);
@@ -1558,22 +1280,68 @@
       showToast("已加 500 ml 喝水量！");
     }
 
-    function dismissWaterAsk() {
-      document.getElementById("waterAskBox").classList.add("hidden");
-    }
+    function dismissWaterAsk() { document.getElementById("waterAskBox").classList.add("hidden"); }
 
-    /* Progress */
+    /* Progress & SVG Curve */
     function saveBodyMetrics() {
       const w = parseFloat(document.getElementById("inputWeight").value);
       const bf = parseFloat(document.getElementById("inputBF").value);
-      if (w > 0) {
-        state.bodyWeight = w;
-        state.weightLogs.push({ date: state.selectedDate, weight: w });
-      }
+      if (w > 0) state.bodyWeight = w;
       if (bf > 0) state.bodyFat = bf;
+      if (w > 0 || bf > 0) {
+        const existing = state.weightLogs.find(x => x.date === state.selectedDate);
+        if (existing) {
+          existing.weight = state.bodyWeight;
+          existing.bf = state.bodyFat;
+        } else {
+          state.weightLogs.push({ date: state.selectedDate, weight: state.bodyWeight, bf: state.bodyFat });
+        }
+        state.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
+      }
       saveState();
       renderAll();
-      showToast("體態數據已更新");
+      showToast("體態數據與曲線已更新");
+    }
+
+    function renderProgressCurve() {
+      const svg = document.getElementById("progressSvgChart");
+      const logs = (state.weightLogs || []).slice(-10);
+      if (logs.length === 0) {
+        svg.innerHTML = '<text x="170" y="68" text-anchor="middle" fill="#a1a1aa" font-size="12">尚無體態紀錄點</text>';
+        return;
+      }
+      const W = 340, H = 130, padL = 32, padR = 16, padT = 16, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const wVals = logs.map(d => Number(d.weight) || state.bodyWeight);
+      const bfVals = logs.map(d => Number(d.bf != null ? d.bf : state.bodyFat));
+      const wMin = Math.floor(Math.min(...wVals) - 0.8), wMax = Math.ceil(Math.max(...wVals) + 0.8);
+      const bfMin = Math.floor(Math.min(...bfVals, 12) - 0.5), bfMax = Math.ceil(Math.max(...bfVals, 17) + 0.5);
+      const getX = i => logs.length === 1 ? padL + plotW / 2 : padL + (i / (logs.length - 1)) * plotW;
+      const getYW = v => padT + plotH - ((v - wMin) / Math.max(0.1, wMax - wMin)) * plotH;
+      const getYBF = v => padT + plotH - ((v - bfMin) / Math.max(0.1, bfMax - bfMin)) * plotH;
+
+      let grid = "";
+      for (let g = 0; g <= 2; g++) {
+        const y = padT + (g / 2) * plotH;
+        grid += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="rgba(161,161,170,0.2)" stroke-dasharray="3,3" />';
+      }
+      const wPts = logs.map((d, i) => getX(i).toFixed(1) + "," + getYW(wVals[i]).toFixed(1)).join(" ");
+      const bfPts = logs.map((d, i) => getX(i).toFixed(1) + "," + getYBF(bfVals[i]).toFixed(1)).join(" ");
+      const dotsW = logs.map((d, i) => '<circle cx="' + getX(i).toFixed(1) + '" cy="' + getYW(wVals[i]).toFixed(1) + '" r="3.5" fill="#facc15" />').join("");
+      const dotsBF = logs.map((d, i) => '<circle cx="' + getX(i).toFixed(1) + '" cy="' + getYBF(bfVals[i]).toFixed(1) + '" r="3.5" fill="#38bdf8" />').join("");
+      const xLabels = logs.map((d, i) => {
+        if (logs.length > 5 && i !== 0 && i !== logs.length - 1 && i !== Math.floor(logs.length / 2)) return "";
+        return '<text x="' + getX(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#a1a1aa" font-size="9">' + d.date.slice(5) + '</text>';
+      }).join("");
+      const yTarget12 = getYBF(12.0).toFixed(1);
+      svg.innerHTML = grid +
+        '<line x1="' + padL + '" y1="' + yTarget12 + '" x2="' + (W - padR) + '" y2="' + yTarget12 + '" stroke="#22c55e" stroke-dasharray="4,3" opacity="0.7" />' +
+        '<text x="' + (padL + 2) + '" y="' + (Number(yTarget12) - 3) + '" fill="#22c55e" font-size="8">目標 12%</text>' +
+        (logs.length > 1 ? '<polyline fill="none" stroke="#facc15" stroke-width="2.2" points="' + wPts + '" />' : '') +
+        (logs.length > 1 ? '<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="' + bfPts + '" />' : '') +
+        dotsW + dotsBF + xLabels +
+        '<text x="4" y="' + (padT + 6) + '" fill="#facc15" font-size="9">' + wMax + '</text>' +
+        '<text x="4" y="' + (padT + plotH) + '" fill="#facc15" font-size="9">' + wMin + '</text>';
     }
 
     /* Timer + Audio + Wake Lock */
@@ -1583,13 +1351,9 @@
         [0, 0.25, 0.5].forEach(t => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = 880;
-          gain.gain.value = 0.2;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + t);
-          osc.stop(ctx.currentTime + t + 0.14);
+          osc.type = "sine"; osc.frequency.value = 880; gain.gain.value = 0.2;
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.14);
         });
       } catch (e) {}
       try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
@@ -1602,14 +1366,8 @@
       document.getElementById("floatTimer").classList.remove("hidden");
       const tick = () => {
         const rem = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
-        const m = String(Math.floor(rem / 60)).padStart(2, "0");
-        const s = String(rem % 60).padStart(2, "0");
-        document.getElementById("timerDisplay").textContent = m + ":" + s;
-        if (rem <= 0) {
-          stopTimer();
-          playBeep3();
-          showToast("⏰ 時間到：" + label);
-        }
+        document.getElementById("timerDisplay").textContent = String(Math.floor(rem / 60)).padStart(2, "0") + ":" + String(rem % 60).padStart(2, "0");
+        if (rem <= 0) { stopTimer(); playBeep3(); showToast("⏰ 時間到：" + label); }
       };
       tick();
       timerInterval = setInterval(tick, 250);
@@ -1622,49 +1380,31 @@
     }
 
     async function requestGlobalWake() {
-      try {
-        if (globalWakeEnabled && "wakeLock" in navigator && document.visibilityState === "visible") {
-          globalWakeLock = await navigator.wakeLock.request("screen");
-        }
-      } catch (e) {}
+      try { if (globalWakeEnabled && "wakeLock" in navigator && document.visibilityState === "visible") globalWakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
     }
 
     function toggleGlobalWake() {
       globalWakeEnabled = !globalWakeEnabled;
-      if (!globalWakeEnabled && globalWakeLock) {
-        try { globalWakeLock.release(); } catch (e) {}
-        globalWakeLock = null;
-      } else {
-        requestGlobalWake();
-      }
+      if (!globalWakeEnabled && globalWakeLock) { try { globalWakeLock.release(); } catch (e) {} globalWakeLock = null; }
+      else requestGlobalWake();
       document.getElementById("wakeBtn").classList.toggle("active", globalWakeEnabled);
       showToast(globalWakeEnabled ? "已開啟螢幕常亮" : "已關閉螢幕常亮");
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && globalWakeEnabled) requestGlobalWake();
-    });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && globalWakeEnabled) requestGlobalWake(); });
 
-    /* Sync & Backup */
-    function saveGasUrl() {
-      state.gasUrl = document.getElementById("gasUrlInput").value.trim();
-      saveState();
-      showToast("已儲存雲端網址");
-    }
+    /* Settings */
+    function saveGeminiKey() { state.geminiKey = document.getElementById("geminiKeyInput").value.trim(); saveState(); renderAll(); showToast("已儲存 Gemini API Key"); }
+    function clearGeminiKey() { state.geminiKey = ""; document.getElementById("geminiKeyInput").value = ""; saveState(); renderAll(); showToast("已清除 API Key"); }
+    function saveGasUrl() { state.gasUrl = document.getElementById("gasUrlInput").value.trim(); saveState(); showToast("已儲存雲端網址"); }
 
     async function pushToGas() {
       const url = (state.gasUrl || "").trim();
       if (!url) { showToast("請先填寫 Apps Script 網址"); return; }
       try {
-        await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ updatedAt: new Date().toISOString(), state })
-        });
+        await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ updatedAt: new Date().toISOString(), state }) });
         showToast("⬆️ 已推送到 Google 試算表");
-      } catch (e) {
-        showToast("推送失敗，請確認網址權限");
-      }
+      } catch (e) { showToast("推送失敗，請確認網址權限"); }
     }
 
     async function pullFromGas() {
@@ -1673,67 +1413,33 @@
       try {
         const res = await fetch(url);
         const data = await res.json();
-        if (data && data.state) {
-          state = Object.assign({}, DEFAULT_STATE, data.state);
-          saveState();
-          renderAll();
-          showToast("⬇️ 已從雲端還原");
-        }
-      } catch (e) {
-        showToast("拉取失敗");
-      }
+        if (data && data.state) { state = Object.assign({}, DEFAULT_STATE, data.state); saveState(); renderAll(); showToast("⬇️ 已從雲端還原"); }
+      } catch (e) { showToast("拉取失敗"); }
     }
 
     function copyTextFallback(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).catch(() => {}); }
+      else {
+        const ta = document.createElement("textarea"); ta.value = text;
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
       }
     }
 
-    function exportBackupCode() {
-      const code = JSON.stringify(state);
-      document.getElementById("backupArea").value = code;
-      copyTextFallback(code);
-      showToast("📤 存檔碼已複製");
-    }
-
+    function exportBackupCode() { const code = JSON.stringify(state); document.getElementById("backupArea").value = code; copyTextFallback(code); showToast("📤 存檔碼已複製"); }
     function importBackupCode() {
-      try {
-        const parsed = JSON.parse(document.getElementById("backupArea").value.trim());
-        state = Object.assign({}, DEFAULT_STATE, parsed);
-        saveState();
-        renderAll();
-        showToast("📥 已成功匯入紀錄");
-      } catch (e) {
-        showToast("存檔碼格式錯誤");
-      }
+      try { const parsed = JSON.parse(document.getElementById("backupArea").value.trim()); state = Object.assign({}, DEFAULT_STATE, parsed); saveState(); renderAll(); showToast("📥 已成功匯入紀錄"); }
+      catch (e) { showToast("存檔碼格式錯誤"); }
     }
 
     function downloadOfflineHtml() {
       const blob = new Blob([document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "strong-log-backup-" + getTodayStr() + ".html";
-      a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "strong-log-backup-" + getTodayStr() + ".html"; a.click();
     }
 
     function saveAndSyncAll() {
       const rec = getRecord(state.selectedDate);
-      (rec.plan.main || []).forEach(it => {
-        if (it.code) {
-          state.baselines[it.code] = getItemSetsDesc(it).replace(/\s/g, "") + "×" + it.reps + " @ " + (it.bodyweight ? "徒手" : it.weight + "kg");
-        }
-      });
-      saveState();
-      pushToGas();
-      showToast("已儲存並更新基準");
+      (rec.plan.main || []).forEach(it => { if (it.code) state.baselines[it.code] = getItemSetsDesc(it).replace(/\s/g, "") + "×" + it.reps + " @ " + (it.bodyweight ? "徒手" : it.weight + "kg"); });
+      saveState(); pushToGas(); showToast("已儲存並更新基準");
     }
 
     function copyFullSummary() {
@@ -1746,15 +1452,13 @@
         "■ 主課表逐組紀錄"
       ];
       (rec.plan.main || []).forEach(it => {
-        const arr = getSetArray(rec, it);
-        const done = arr.filter(Boolean).length;
+        const arr = getSetArray(rec, it); const done = arr.filter(Boolean).length;
         lines.push((done === arr.length ? "[✓] " : "[ ] ") + it.code + " " + it.name + "：" + done + "/" + arr.length + " 組 × " + it.reps + (it.sec ? "s" : "下") + " @ " + (it.bodyweight ? "徒手" : it.weight + "kg"));
       });
       lines.push("■ 今日營養與補給");
       lines.push("熱量：" + Math.round(tot.kcal) + " / " + t.kcal + " kcal｜蛋白：" + Math.round(tot.pro) + " / " + t.pro + "g｜碳水：" + Math.round(tot.carb) + " / " + t.carb + "g｜脂肪：" + Math.round(tot.fat) + " / " + t.fat + "g");
       lines.push("飲水：" + (rec.water || 0) + " / " + t.water + " ml｜肌酸 5g：" + (rec.creatine ? "已補" : "未補"));
-      const text = lines.join("\n");
-      copyTextFallback(text);
+      copyTextFallback(lines.join("\n"));
       showToast("📋 已複製今日結算");
     }
 
@@ -1764,18 +1468,20 @@
       showToast("🔄 正在清除快取並抓取最新版本...");
       try { saveState(); } catch (e) {}
       try {
-        if ("caches" in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-        if ("serviceWorker" in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.update()));
-        }
+        if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+        if ("serviceWorker" in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update())); }
       } catch (e) {}
-      const url = new URL(window.location.href);
-      url.searchParams.set("v", Date.now());
-      window.location.replace(url.toString());
+      const url = new URL(window.location.href); url.searchParams.set("v", Date.now()); window.location.replace(url.toString());
+    }
+
+    function makeBarHtml(label, val, target, unit, colorClass) {
+      const pct = Math.min(100, Math.round((val / Math.max(1, target)) * 100));
+      const over = val > target;
+      const cls = over ? "danger" : colorClass;
+      return '<div class="macro-bar-wrap">' +
+        '<div class="macro-bar-head"><span>' + label + '</span><span><strong>' + Math.round(val) + '</strong> / ' + target + ' ' + unit + ' (' + pct + '%)</span></div>' +
+        '<div class="progress-bg"><div class="progress-fill ' + cls + '" style="width:' + pct + '%;"></div></div>' +
+      '</div>';
     }
 
     function renderAll() {
@@ -1787,15 +1493,14 @@
       document.getElementById("outdoorBtn").classList.toggle("active", !!state.outdoorMode);
       document.getElementById("sleepBtn").classList.toggle("active", !!state.poorSleep);
       document.getElementById("wakeBtn").classList.toggle("active", !!globalWakeEnabled);
+      document.getElementById("aiModeBadge").textContent = (state.geminiKey || "").trim() ? "Gemini API 模式" : "本地估算模式";
 
-      // Modules
       document.getElementById("moduleGrid").innerHTML = Object.keys(DAY_META).map(k =>
         '<button class="mod-btn ' + (rec.dayKey === k ? "active" : "") + '" onclick="selectModule(\'' + k + '\')">' + DAY_META[k].label + '</button>'
       ).join("");
       document.getElementById("moduleTitle").textContent = DAY_META[rec.dayKey].title;
       document.getElementById("moduleNote").textContent = DAY_META[rec.dayKey].note;
 
-      // 48h warning
       const p = state.selectedDate.split("-").map(Number);
       const yd = new Date(p[0], p[1] - 1, p[2] - 1);
       const yStr = yd.getFullYear() + "-" + String(yd.getMonth() + 1).padStart(2, "0") + "-" + String(yd.getDate()).padStart(2, "0");
@@ -1804,9 +1509,7 @@
       if (yRec && ["liftA", "plyo", "ball"].includes(normalizeModuleKey(yRec.dayKey)) && ["liftA", "plyo"].includes(rec.dayKey)) {
         warnEl.textContent = "⚠️ 提醒：昨天剛執行過「" + DAY_META[normalizeModuleKey(yRec.dayKey)].label + "」，建議今天改排重訓 B / C 或留意恢復間隔 48 小時。";
         warnEl.classList.remove("hidden");
-      } else {
-        warnEl.classList.add("hidden");
-      }
+      } else { warnEl.classList.add("hidden"); }
 
       document.getElementById("warmupCard").classList.toggle("hidden", (rec.plan.warmup || []).length === 0);
       document.getElementById("mainCard").classList.toggle("hidden", (rec.plan.main || []).length === 0);
@@ -1814,7 +1517,7 @@
       renderMainList(rec.plan.main || []);
       renderSimpleList(rec.plan.cooldown || [], "coolList", "coolBadge", "cooldown");
 
-      // Diet
+      // Diet & Macro Progress Bars
       const t = getDietTargets(rec);
       document.getElementById("dietModeBadge").textContent = t.label;
       const tot = (rec.meals || []).reduce((a, m) => ({ kcal: a.kcal + m.kcal, pro: a.pro + m.pro, carb: a.carb + m.carb, fat: a.fat + m.fat }), { kcal: 0, pro: 0, carb: 0, fat: 0 });
@@ -1823,6 +1526,13 @@
         '<div class="macro-box"><div class="macro-val">' + Math.round(t.pro - tot.pro) + 'g</div><div class="macro-lbl">剩餘蛋白</div></div>' +
         '<div class="macro-box"><div class="macro-val">' + Math.round(t.carb - tot.carb) + 'g</div><div class="macro-lbl">剩餘碳水</div></div>' +
         '<div class="macro-box"><div class="macro-val">' + Math.round(t.fat - tot.fat) + 'g</div><div class="macro-lbl">剩餘脂肪</div></div>';
+
+      document.getElementById("macroBarsWrap").innerHTML =
+        makeBarHtml("熱量", tot.kcal, t.kcal, "kcal", "") +
+        makeBarHtml("蛋白質", tot.pro, t.pro, "g", "ok") +
+        makeBarHtml("碳水化合物", tot.carb, t.carb, "g", "info") +
+        makeBarHtml("脂肪", tot.fat, t.fat, "g", "warn");
+
       document.getElementById("waterText").textContent = (rec.water || 0) + " / " + t.water + " ml";
       document.getElementById("creatineCheck").checked = !!rec.creatine;
       document.getElementById("quickFoodGrid").innerHTML = (state.quickFoods || []).map(f =>
@@ -1838,6 +1548,9 @@
       document.getElementById("bfBadge").textContent = state.bodyFat + "%";
       const pct = Math.max(0, Math.min(100, ((16.8 - state.bodyFat) / (16.8 - 12.0)) * 100));
       document.getElementById("bfProgress").style.width = pct + "%";
+      document.getElementById("bfPctText").textContent = "減脂進度已完成 " + Math.round(pct) + "%（16.8% → 12.0%）";
+      renderProgressCurve();
+
       const dates = Object.keys(state.recordsByDate).sort().reverse().slice(0, 14);
       document.getElementById("historyList").innerHTML = dates.map(ds => {
         const r = state.recordsByDate[ds];
@@ -1846,6 +1559,7 @@
 
       // Settings
       document.getElementById("gasUrlInput").value = state.gasUrl || "";
+      document.getElementById("geminiKeyInput").value = state.geminiKey || "";
     }
 
     requestGlobalWake();
